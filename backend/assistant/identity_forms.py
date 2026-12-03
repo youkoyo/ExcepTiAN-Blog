@@ -10,6 +10,7 @@ from engagement.models import Profile
 from engagement.profile_settings import ProfileFields
 from engagement.social_links import SOCIAL_HOSTS, SocialLinksField
 
+from .editorial_provider import search_groups
 from .models import EditorialDesk
 
 PERSONA_LIMIT = 4000
@@ -56,6 +57,9 @@ class EditorialDeskForm(forms.ModelForm):
         model = EditorialDesk
         fields = "__all__"
         widgets = {"persona": forms.Textarea(attrs={"rows": 8})}
+        help_texts = {
+            "search_query": "可直接填关键词。分栏目检索时，填写「栏目:关键词 | 栏目:关键词」，最多三个不同栏目。"
+        }
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
@@ -78,6 +82,16 @@ class EditorialDeskForm(forms.ModelForm):
             raise forms.ValidationError(
                 str(detail.get("file") if isinstance(detail, dict) else detail)
             ) from exc
+
+    def clean_search_query(self) -> str:
+        query = self.cleaned_data["search_query"]
+        if ("|" in query or "｜" in query) and len(search_groups(query)) == 1:
+            # 保留已经保存的普通关键词，以便管理员编辑旧配置中的其他字段。
+            if query != self.instance.search_query:
+                raise forms.ValidationError(
+                    "请填写二至三个不同的「栏目:关键词」，用 | 隔开。"
+                )
+        return query
 
     def clean_persona_upload(self) -> str | None:
         upload = self.cleaned_data["persona_upload"]

@@ -2,9 +2,11 @@
 
 import json
 from datetime import datetime, timedelta
+from types import SimpleNamespace
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
+import httpx
 import pytest
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.test import APIClient
@@ -13,6 +15,7 @@ from test_site_workflow import client_for, draft, moderate, submit
 from assistant.editorial import configure_identity, run_due
 from assistant.editorial_provider import (
     EditorialFailure,
+    generate_digest,
     recent_search_query,
     recent_sources,
 )
@@ -113,6 +116,90 @@ def test_search_filters_dates_before_applying_the_exact_time_window():
     assert recent_search_query("AI 热点", as_of) == "AI 热点 after:2026-12-01"
     query = recent_search_query("人工智能" * 50, as_of)
     assert len(query) == 128 and query.endswith(" after:2026-12-01")
+
+
+def test_grouped_digest_searches_topics_and_renders_source_backed_sections():
+    row = {
+        "url": "https://example.test/news",
+        "title": "新闻",
+        "snippet": "发布记录",
+        "date": (NOW - timedelta(hours=1)).isoformat(),
+    }
+    searches = []
+
+    def respond(request):
+        body = json.loads(request.content)
+        if request.url.path == "/v1/tools/search":
+            query = body["query"].split()[0]
+            searches.append((query, body["count"]))
+            return httpx.Response(
+                200,
+                json={
+                    "results": [{**row, "url": f"{row['url']}/{len(searches)}"}, row]
+                },
+            )
+        sources = json.loads(body["messages"][1]["content"])["sources"]
+        assert [source["section"] for source in sources] == [
+            "政坛",
+            "政坛",
+            "科技",
+            "AI",
+        ]
+        result = {
+            "title": "每日新闻简报",
+            "summary": "导语",
+            "items": [
+                {
+                    "source": source["id"],
+                    "headline": "新闻",
+                    "summary": "概述",
+                    "impact": "影响",
+                }
+                for source in reversed(sources)
+            ],
+        }
+        return httpx.Response(
+            200, json={"choices": [{"message": {"content": json.dumps(result)}}]}
+        )
+
+    client = httpx.Client(
+        base_url="https://example.test", transport=httpx.MockTransport(respond)
+    )
+    with (
+        patch("assistant.editorial_provider.httpx.Client", return_value=client),
+        patch(
+            "assistant.editorial_provider.model_provider",
+            return_value=SimpleNamespace(api_key="test", model="test"),
+        ),
+    ):
+        result = generate_digest("政坛:外交 ｜ 科技：芯片 | AI:模型", "中文", 5, NOW)
+
+    assert searches == [("外交", 50), ("芯片", 50), ("模型", 50)]
+    markdown = result["markdown"]
+    sections = [line for line in markdown.splitlines() if line.startswith("## ")]
+    assert sections == ["## 政坛", "## 科技", "## AI"]
+    assert "### 1. 新闻" in markdown and "**值得关注** · 影响" in markdown
+    assert markdown.count("[查看来源](") == 4
+
+
+def test_grouped_digest_reports_upstream_failure_when_no_sources_are_available():
+    def respond(request):
+        if "芯片" in json.loads(request.content)["query"]:
+            return httpx.Response(503)
+        return httpx.Response(200, json={"results": []})
+
+    client = httpx.Client(
+        base_url="https://example.test", transport=httpx.MockTransport(respond)
+    )
+    with (
+        patch("assistant.editorial_provider.httpx.Client", return_value=client),
+        patch(
+            "assistant.editorial_provider.model_provider",
+            return_value=SimpleNamespace(api_key="test", model="test"),
+        ),
+        pytest.raises(EditorialFailure, match="provider_request_failed"),
+    ):
+        generate_digest("政坛:外交 | 科技:芯片 | AI:模型", "中文", 5, NOW)
 
 
 @pytest.mark.django_db
