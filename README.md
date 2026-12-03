@@ -388,7 +388,13 @@ GitHub Actions 的本地等效检查定义在 [.github/workflows/ci.yml](.github
 1. **配置生产环境。** 从 [配置示例](.env.example)了解变量，在服务器创建独立环境文件。设置 `DJANGO_DEBUG=0`、独立的 `DJANGO_SECRET_KEY` 与数据库密码、正式域名的 `DJANGO_ALLOWED_HOSTS` 和 HTTPS 的 `BLOG_FRONTEND_ORIGIN`。把 `BLOG_MEDIA_ROOT` 与 `DJANGO_STATIC_ROOT` 指向独立目录。DeepSeek Key 放在服务器端。
 2. **启动数据库并建表。** 用 `docker compose -p exceptian-production up -d --wait database` 启动 PostgreSQL。在 `backend` 运行 `uv sync --locked --no-dev`，然后用生产环境文件执行 `manage.py migrate`、`manage.py collectstatic --noinput` 和 `manage.py createsuperuser`。正式站从空库起步，演示账号由本地初始化命令单独创建。
 3. **启动 Web 进程。** Django 和 Next.js 监听本机地址，Nginx 提供 HTTPS。将后台、认证与业务 API 交给 Django，其余站点页面交给 Next.js。Agent SSE 路径关闭代理缓冲。只从受信任的反向代理接收客户端 IP。Ubuntu 上的「服务器状态」页面可用于观察上线后的资源使用。
-4. **检查后再开放。** 依次确认 `/healthz`、`/readyz`、首页、后台登录、发文、图片上传和 Agent 流式回复。当前开发邮件写入终端或文件，公开注册前需要接入生产 SMTP 服务并完成邮件联调。定时发帖由站主验证来源和内容后再启用。
+4. **检查后再开放。** 依次确认 `/healthz`、`/readyz`、首页、后台登录、发文、图片上传和 Agent 流式回复。定时发帖由站主验证来源和内容后再启用。
+
+### 配置生产邮件
+
+在 ECS 的生产环境文件设置 `BLOG_SMTP_HOST`、`BLOG_SMTP_USER` 和 `BLOG_SMTP_PASSWORD`，使用邮箱服务商提供的 SMTP 授权码或应用密码。默认使用隐式 TLS（`BLOG_SMTP_SECURITY=ssl`，端口 465）。如果服务商要求 STARTTLS，设 `BLOG_SMTP_SECURITY=starttls`，默认端口为 587。可用 `BLOG_SMTP_PORT` 覆盖端口。默认发件人是 SMTP 用户，服务商允许其他发件人时可通过 `BLOG_SMTP_FROM` 指定。环境文件保留在服务器上。
+
+重启 Django 后，用一个你可以收信的测试邮箱在网站注册，确认能收到邮件、打开正式域名的验证链接并成功登录。此前注册但未完成验证的账号，可以在发信恢复后重新登录以请求验证邮件。生产环境缺少 SMTP 主机、账号或密码时，后台继续可用，公开注册暂时关闭。调试模式仍使用终端或开发邮件文件。
 
 常用配置按用途划分：
 

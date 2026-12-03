@@ -3,6 +3,7 @@
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
 from django.templatetags.static import static
 from django.urls import reverse_lazy
 from django.utils.text import format_lazy
@@ -122,7 +123,6 @@ HEADLESS_FRONTEND_URLS = {
 ACCOUNT_USER_MODEL_USERNAME_FIELD = None
 ACCOUNT_LOGIN_METHODS = {"email"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*"]
-ACCOUNT_SIGNUP_ENABLED = True
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION = False
 # 已注册邮箱和新邮箱的公开回执应尽量一致，降低通过表单探测账号是否存在的风险。
@@ -146,6 +146,25 @@ if DEBUG:
         "django.core.mail.backends.filebased.EmailBackend"
         if EMAIL_FILE_PATH
         else "django.core.mail.backends.console.EmailBackend"
+    )
+    ACCOUNT_SIGNUP_ENABLED = True
+else:
+    # 生产邮件由 ECS 环境文件配置。配置齐全后再接收需要发验证信的注册。
+    EMAIL_HOST = os.environ.get("BLOG_SMTP_HOST", "").strip()
+    EMAIL_HOST_USER = os.environ.get("BLOG_SMTP_USER", "").strip()
+    EMAIL_HOST_PASSWORD = os.environ.get("BLOG_SMTP_PASSWORD", "")
+    smtp_security = os.environ.get("BLOG_SMTP_SECURITY", "ssl").strip().lower()
+    if smtp_security not in {"ssl", "starttls"}:
+        raise ImproperlyConfigured("BLOG_SMTP_SECURITY must be ssl or starttls.")
+    EMAIL_USE_SSL = smtp_security == "ssl"
+    EMAIL_USE_TLS = smtp_security == "starttls"
+    EMAIL_PORT = int(
+        os.environ.get("BLOG_SMTP_PORT", "465" if EMAIL_USE_SSL else "587")
+    )
+    EMAIL_TIMEOUT = 10
+    DEFAULT_FROM_EMAIL = os.environ.get("BLOG_SMTP_FROM", "").strip() or EMAIL_HOST_USER
+    ACCOUNT_SIGNUP_ENABLED = bool(
+        EMAIL_HOST and EMAIL_HOST_USER and EMAIL_HOST_PASSWORD
     )
 
 # Every API is private by default. The health probes explicitly opt into public access.
