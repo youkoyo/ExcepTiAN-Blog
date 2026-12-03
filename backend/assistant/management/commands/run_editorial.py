@@ -30,6 +30,11 @@ class Command(BaseCommand):
             action="store_true",
             help="Manually retry today's failed run only if it lacked recent sources.",
         )
+        flags.add_argument(
+            "--retry-failed",
+            action="store_true",
+            help="Manually retry today's failed run without creating a second post.",
+        )
 
     def handle(self, *args, **options):
         if options["init"]:
@@ -40,13 +45,18 @@ class Command(BaseCommand):
             self.stdout.write("Editorial identity ready.")
             return
         if not options["watch"]:
-            retried = options["retry_no_sources"]
-            started = run_due(timezone.now(), retry_no_sources=retried)
-            if retried:
+            retry_no_sources = options["retry_no_sources"]
+            retry_failed = options["retry_failed"]
+            started = run_due(
+                timezone.now(),
+                retry_no_sources=retry_no_sources,
+                retry_failed=retry_failed,
+            )
+            if retry_no_sources or retry_failed:
                 self.stdout.write(
                     "Retry finished. Check the editorial run record."
                     if started
-                    else "No eligible no-recent-sources failure to retry today."
+                    else "No eligible failed run to retry today."
                 )
             return
         self.stdout.write("Editorial scheduler is watching.")

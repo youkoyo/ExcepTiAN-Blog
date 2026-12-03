@@ -125,11 +125,19 @@ def collect_sources(
                 json={"query": recent_search_query(query, as_of), "count": 50},
             )
             response.raise_for_status()
+            payload = response.json()
+            if not isinstance(payload, dict) or not isinstance(
+                payload.get("results"), list
+            ):
+                raise ValueError("Expected a search results array.")
         except httpx.HTTPError as exc:
             error = exc
             rows = []
+        except ValueError:
+            error = EditorialFailure("invalid_search_response")
+            rows = []
         else:
-            rows = recent_sources(response.json(), as_of)
+            rows = recent_sources(payload, as_of)
         if section:
             # 每个栏目独立保留候选，避免某个热门栏目占满给模型的上下文。
             rows = [row for row in rows if row["url"] not in seen][
@@ -160,6 +168,49 @@ def collect_sources(
 def plain_markdown(value: str) -> str:
     # The model writes text only. Source URLs are appended separately from the search result.
     return re.sub(r"([\\`*_{}\[\]()<>#!|~])", r"\\\1", " ".join(value.split()))
+
+
+def parse_digest_response(response: httpx.Response) -> Digest:
+    """Report provider response failures using stable codes without logging content."""
+    try:
+        choice = response.json()["choices"][0]
+        if choice.get("finish_reason") == "length":
+            raise EditorialFailure("digest_response_truncated")
+        result = choice["message"]["content"]
+    except (ValueError, TypeError, KeyError, IndexError, AttributeError) as exc:
+        raise EditorialFailure("invalid_completion_response") from exc
+    if result is None or (isinstance(result, str) and not result.strip()):
+        raise EditorialFailure("empty_digest_response")
+    try:
+        return Digest.model_validate_json(result)
+    except ValidationError as exc:
+        raise EditorialFailure("invalid_digest_json") from exc
+
+
+def request_digest(client: httpx.Client, payload: dict) -> Digest:
+    """Retry a malformed model answer once, reusing the same sources."""
+    response = client.post("/chat/completions", json=payload)
+    response.raise_for_status()
+    try:
+        return parse_digest_response(response)
+    except EditorialFailure as exc:
+        if str(exc) == "invalid_completion_response":
+            raise
+    # A shorter exact-schema answer leaves space for the closing JSON.
+    system, user = payload["messages"]
+    system = {
+        **system,
+        "content": (
+            system["content"]
+            + "\n输出完整 JSON 对象，不要输出代码块。每条 summary 控制在 100 字以内，"
+            "impact 控制在 50 字以内。只能引用输入给出的数字来源 ID。"
+        ),
+    }
+    response = client.post(
+        "/chat/completions", json={**payload, "messages": [system, user]}
+    )
+    response.raise_for_status()
+    return parse_digest_response(response)
 
 
 def generate_digest(
@@ -206,12 +257,14 @@ def generate_digest(
                     "优先覆盖有可靠资料的各个 section，再按新闻重要性分配剩余条数。"
                     "优先采用一手公告、研究原文和可信媒体，兼顾国内与国际，"
                     "同一事件只保留一次。summary 写已知事实，impact 单独写影响或"
-                    "接下来值得关注的问题，缺乏依据时将 impact 留空。"
+                    "接下来值得关注的问题，缺乏依据时将 impact 留空。JSON 条目示例 "
+                    '{"source":1,"headline":"事项","summary":"发生了什么","impact":"后续影响"}。'
                 )
-            response = client.post(
-                "/chat/completions",
-                json={
+            digest = request_digest(
+                client,
+                {
                     "model": provider.model,
+                    "thinking": {"type": "disabled"},
                     "response_format": {"type": "json_object"},
                     "max_tokens": 5000 if len(groups) > 1 else 3500,
                     "messages": [
@@ -226,20 +279,8 @@ def generate_digest(
                     ],
                 },
             )
-            response.raise_for_status()
-            result = response.json()["choices"][0]["message"]["content"]
-            digest = Digest.model_validate_json(result)
     except httpx.HTTPError as exc:
         raise EditorialFailure("provider_request_failed") from exc
-    except (
-        ValueError,
-        TypeError,
-        KeyError,
-        IndexError,
-        AttributeError,
-        ValidationError,
-    ) as exc:
-        raise EditorialFailure("invalid_provider_response") from exc
 
     ids = [item.source for item in digest.items]
     if len(ids) > item_limit or len(set(ids)) != len(ids) or max(ids) > len(sources):

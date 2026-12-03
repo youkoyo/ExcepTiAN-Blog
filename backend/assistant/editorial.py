@@ -66,7 +66,7 @@ def configure_identity(*, actor: User | None = None) -> EditorialDesk:
 
 @transaction.atomic
 def claim_today(
-    now: datetime, *, retry_no_sources: bool = False
+    now: datetime, *, retry_no_sources: bool = False, retry_failed: bool = False
 ) -> tuple[EditorialDesk, EditorialRun] | None:
     """Reserve one local-day slot and allow a new time after a failed attempt."""
     desk = EditorialDesk.objects.select_for_update().filter(pk=1, enabled=True).first()
@@ -74,22 +74,22 @@ def claim_today(
         return None
     local = timezone.localtime(now)
     scheduled = timezone.make_aware(datetime.combine(local.date(), desk.daily_at))
+    manual_retry = retry_no_sources or retry_failed
     if local < scheduled or (
-        not retry_no_sources and local >= scheduled + timedelta(hours=2)
+        not manual_retry and local >= scheduled + timedelta(hours=2)
     ):
         return None
     run = EditorialRun.objects.select_for_update().filter(day=local.date()).first()
     if run is None:
-        if retry_no_sources:
+        if manual_retry:
             return None
         return desk, EditorialRun.objects.create(day=local.date(), started_at=now)
 
     if run.publication_id or run.state == EditorialRun.State.PUBLISHED:
         return None
-    if retry_no_sources:
-        if (
-            run.state != EditorialRun.State.FAILED
-            or run.error_code != "no_recent_sources"
+    if manual_retry:
+        if run.state != EditorialRun.State.FAILED or (
+            retry_no_sources and run.error_code != "no_recent_sources"
         ):
             return None
     elif run.state == EditorialRun.State.FAILED:
@@ -143,9 +143,13 @@ def publish_digest(desk: EditorialDesk, run_id: int, lease: UUID, fields: dict) 
     run.save(update_fields=["publication", "state", "completed_at"])
 
 
-def run_due(now: datetime, *, retry_no_sources: bool = False) -> bool:
+def run_due(
+    now: datetime, *, retry_no_sources: bool = False, retry_failed: bool = False
+) -> bool:
     """Keep provider I/O outside locks, then commit the post and run together."""
-    reservation = claim_today(now, retry_no_sources=retry_no_sources)
+    reservation = claim_today(
+        now, retry_no_sources=retry_no_sources, retry_failed=retry_failed
+    )
     if not reservation:
         return False
     desk, run = reservation

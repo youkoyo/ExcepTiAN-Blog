@@ -18,6 +18,7 @@ from assistant.editorial_provider import (
     EditorialFailure,
     collect_sources,
     generate_digest,
+    parse_digest_response,
     recent_search_query,
     recent_sources,
 )
@@ -128,6 +129,7 @@ def test_grouped_digest_searches_topics_and_renders_source_backed_sections():
         "date": (NOW - timedelta(hours=1)).isoformat(),
     }
     searches = []
+    completions = []
 
     def respond(request):
         body = json.loads(request.content)
@@ -141,6 +143,15 @@ def test_grouped_digest_searches_topics_and_renders_source_backed_sections():
                 },
             )
         sources = json.loads(body["messages"][1]["content"])["sources"]
+        assert body["thinking"] == {"type": "disabled"}
+        completions.append(body["messages"][0]["content"])
+        if len(completions) == 1:
+            return httpx.Response(
+                200,
+                json={
+                    "choices": [{"finish_reason": "stop", "message": {"content": " "}}]
+                },
+            )
         assert [source["section"] for source in sources] == [
             "政坛",
             "政坛",
@@ -177,11 +188,33 @@ def test_grouped_digest_searches_topics_and_renders_source_backed_sections():
         result = generate_digest("政坛:外交 ｜ 科技：芯片 | AI:模型", "中文", 5, NOW)
 
     assert searches == [("外交", 50), ("芯片", 50), ("模型", 50)]
+    assert len(completions) == 2 and "输出完整 JSON 对象" in completions[1]
     markdown = result["markdown"]
     sections = [line for line in markdown.splitlines() if line.startswith("## ")]
     assert sections == ["## 政坛", "## 科技", "## AI"]
     assert "### 1. 新闻" in markdown and "**值得关注** · 影响" in markdown
     assert markdown.count("[查看来源](") == 4
+
+
+@pytest.mark.parametrize(
+    ("finish_reason", "content", "error"),
+    [
+        ("length", '{"title":', "digest_response_truncated"),
+        ("stop", "   ", "empty_digest_response"),
+        ("stop", '{"title":"缺少条目"}', "invalid_digest_json"),
+    ],
+)
+def test_model_output_errors_record_distinct_codes(finish_reason, content, error):
+    response = httpx.Response(
+        200,
+        json={
+            "choices": [
+                {"finish_reason": finish_reason, "message": {"content": content}}
+            ]
+        },
+    )
+    with pytest.raises(EditorialFailure, match=error):
+        parse_digest_response(response)
 
 
 def test_grouped_digest_reports_upstream_failure_when_no_sources_are_available():
@@ -253,8 +286,15 @@ def test_stale_search_uses_dated_publisher_feed_without_forwarding_credentials()
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("error", "option"),
+    [
+        ("no_recent_sources", "retry_no_sources"),
+        ("invalid_provider_response", "retry_failed"),
+    ],
+)
 def test_manual_retry_reuses_todays_failed_run_and_cannot_duplicate_post(
-    settings, tmp_path
+    settings, tmp_path, error, option
 ):
     settings.MEDIA_ROOT = tmp_path
     desk = configure_identity()
@@ -267,15 +307,17 @@ def test_manual_retry_reuses_todays_failed_run_and_cannot_duplicate_post(
     }
     with patch(
         "assistant.editorial.generate_digest",
-        side_effect=[EditorialFailure("no_recent_sources"), fields],
+        side_effect=[EditorialFailure(error), fields],
     ) as generate:
-        assert not run_due(NOW, retry_no_sources=True)
+        assert not run_due(NOW, **{option: True})
         assert run_due(NOW)
         failed = EditorialRun.objects.get(day=NOW.date())
-        assert failed.error_code == "no_recent_sources"
+        assert failed.error_code == error
         assert not run_due(NOW + timedelta(minutes=1))
-        assert run_due(NOW + timedelta(hours=3), retry_no_sources=True)
-        assert not run_due(NOW + timedelta(hours=3), retry_no_sources=True)
+        if option == "retry_failed":
+            assert not run_due(NOW + timedelta(hours=3), retry_no_sources=True)
+        assert run_due(NOW + timedelta(hours=3), **{option: True})
+        assert not run_due(NOW + timedelta(hours=3), **{option: True})
         assert generate.call_count == 2
     failed.refresh_from_db()
     assert failed.state == EditorialRun.State.PUBLISHED
