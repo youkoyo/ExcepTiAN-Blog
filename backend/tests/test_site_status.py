@@ -1,6 +1,7 @@
 """Check aggregate visibility, heartbeat CSRF and an isolated weather provider."""
 
 from datetime import timedelta
+from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
@@ -130,6 +131,49 @@ def test_manual_city_weather_works_from_loopback_without_ip_lookup(
     assert calls[0][0] == "https://geocoding-api.open-meteo.com/v1/search"
     assert not any("ipwho" in url for url, _ in calls)
     assert len(calls) == 2
+    cache.clear()
+
+
+def test_weather_recovers_after_short_cache_for_unavailable_forecast(monkeypatch):
+    cache.clear()
+    forecasts = iter(
+        [
+            {},
+            {"current": {"temperature_2m": 13.4, "weather_code": 0, "is_day": 0}},
+        ]
+    )
+
+    def fetch(url, params):
+        if "geocoding-api" in url:
+            return {
+                "results": [
+                    {
+                        "name": "上海",
+                        "latitude": 31.2,
+                        "longitude": 121.5,
+                        "timezone": "Asia/Shanghai",
+                    }
+                ]
+            }
+        return next(forecasts)
+
+    monkeypatch.setattr("engagement.site_weather._json", fetch)
+    browser = APIClient()
+    url = WEATHER + "&city=Shanghai"
+    with patch(
+        "django.core.cache.backends.locmem.time.time", return_value=1000
+    ) as time:
+        assert browser.get(url).json()["conditions"] is None
+        time.return_value += 29
+        assert browser.get(url).json()["conditions"] is None
+        time.return_value += 2
+        assert browser.get(url).json()["conditions"] == {
+            "temperature": 13,
+            "code": 0,
+            "is_day": False,
+        }
+        time.return_value += 40
+        assert browser.get(url).json()["conditions"]["temperature"] == 13
     cache.clear()
 
 

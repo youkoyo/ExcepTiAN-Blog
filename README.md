@@ -115,6 +115,7 @@ Agent 的 `get_current_datetime` 使用服务器时钟和读者显示时区。�
 - `GET /api/v1/site/status` 读取汇总，`POST` 通过同源 CSRF 校验后接收随机浏览器 ID。天气接口 `GET /api/v1/site/weather` 只返回估算城市、时区和天气，无法识别公网 IP 时返回 204。
 - 反代部署时，边缘代理应覆盖 `X-Real-IP` 为真实客户端地址。Django 应仅允许代理访问。配置 `BLOG_TRUSTED_PROXY_IPS` 为直连 Django 的受信代理地址，并使用 Uvicorn 的 `--no-proxy-headers` 让 Django 保留直连地址用于校验。读者可以从导航天气入口手动设置城市，或恢复按网络估算。手动设置仅保存在当前浏览器。接口的可选 `city` 参数通过 Open-Meteo 查找城市，适用于本机预览和 IP 定位不准确时。
 - 城市由 [IP Whois](https://ipwhois.io/documentation) 估算，天气使用 [Open-Meteo](https://open-meteo.com/en/docs) 的非商业接口。导航栏使用城市时区，无法取得时区时使用浏览器时区。
+- 第三方暂时查不到结果时只缓存 30 秒。天气服务请求失败可在 Django 日志中按供应商域名和错误类型排查。
 - 开发机同意使用 IP Whois 后，可在本地 `.env` 设置 `BLOG_WEATHER_LOCAL_EGRESS=1`。这只在开发模式、直连地址和访问域名都属于本机回环时生效，返回的是开发机公网出口的估算城市。启用 VPN 或代理时可能会显示出口节点所在的城市。
 
 ## 在本机启动

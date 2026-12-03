@@ -1,7 +1,10 @@
-"""Look up public IP city and weather through two fixed, cached providers."""
+"""Look up public IP city and weather through fixed, cached providers."""
 
+import logging
+from collections.abc import Callable
 from ipaddress import IPv6Address, ip_address
 from math import isfinite
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import httpx
@@ -10,6 +13,10 @@ from django.core.cache import cache
 from django.http import HttpRequest
 from django.http.request import split_domain_port
 from django.utils.crypto import salted_hmac
+
+logger = logging.getLogger(__name__)
+UPSTREAM_TIMEOUT = httpx.Timeout(4, connect=3)
+UNAVAILABLE_CACHE_SECONDS = 30
 
 
 def public_client_ip(request: HttpRequest) -> str | None:
@@ -33,12 +40,34 @@ def public_client_ip(request: HttpRequest) -> str | None:
 
 def _json(url: str, params: dict) -> dict:
     try:
-        response = httpx.get(url, params=params, timeout=2.5, follow_redirects=False)
+        response = httpx.get(
+            url, params=params, timeout=UPSTREAM_TIMEOUT, follow_redirects=False
+        )
         response.raise_for_status()
         data = response.json()
-    except (httpx.HTTPError, ValueError):
+    except (httpx.HTTPError, ValueError) as exc:
+        # The request URL or exception can contain a reader's IP or coordinates.
+        logger.warning(
+            "Weather upstream failed: provider=%s reason=%s status=%s",
+            urlsplit(url).hostname,
+            type(exc).__name__,
+            exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else "-",
+        )
         return {}
     return data if isinstance(data, dict) else {}
+
+
+def _cached_lookup(key: str, lookup: Callable[[], dict], ttl: int) -> dict:
+    """Keep a short cooldown on empty results so transient failures recover quickly."""
+    cached = cache.get(key)
+    if cached is not None:
+        return cached
+    result = lookup()
+    if result:
+        cache.set(key, result, ttl)
+        return result
+    cache.add(key, result, UNAVAILABLE_CACHE_SECONDS)
+    return cache.get(key, result)
 
 
 def _number(value: object, limit: int) -> bool:
@@ -125,7 +154,7 @@ def weather_for_reader(
     language = language if language in {"zh", "ja"} else "en"
     if city_name:
         key = salted_hmac("chosen-weather-city", city_name.casefold()).hexdigest()
-        city = cache.get_or_set(
+        city = _cached_lookup(
             f"chosen-weather-city:{key}:{language}",
             lambda: _named_city(city_name, language),
             900,
@@ -136,7 +165,7 @@ def weather_for_reader(
             return {}
         key = salted_hmac("reader-city", ip).hexdigest() if ip else "local-egress"
         provider_language = "zh-CN" if language == "zh" else language
-        city = cache.get_or_set(
+        city = _cached_lookup(
             f"reader-city:{key}:{language}",
             lambda: _city(ip or "", provider_language),
             900,
@@ -144,7 +173,7 @@ def weather_for_reader(
     if not city:
         return {}
     lat, lon = city["lat"], city["lon"]
-    conditions = cache.get_or_set(
+    conditions = _cached_lookup(
         f"reader-weather:{lat}:{lon}", lambda: _conditions(lat, lon), 600
     )
     return {
