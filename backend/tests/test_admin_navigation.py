@@ -66,6 +66,8 @@ def test_staff_navigation_matches_their_access(
     assert sidebar_titles.pop("/admin/") == "后台首页"
     if role == "administrator":
         assert sidebar_titles.pop(SERVER_STATUS) == "服务器状态"
+        assert sidebar_titles.pop("/admin/integrations/mail/") == "邮件服务"
+        assert sidebar_titles.pop("/admin/integrations/model/") == "模型服务"
     assert sidebar_titles.keys() == allowed_urls
     # 首页主体继续用 Unfold 默认组件，读取的是 Django 同一份应用列表。
     assert {

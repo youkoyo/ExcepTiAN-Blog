@@ -12,13 +12,13 @@ from uuid import UUID
 
 import httpx
 from asgiref.sync import sync_to_async
-from django.conf import settings
 from django.http import Http404
 from openai import AsyncOpenAI, OpenAIError
 from pydantic import BaseModel, Field, PrivateAttr, ValidationError
 from rest_framework.exceptions import APIException
 
 from content.rendering import render_markdown
+from integrations.runtime import DEEPSEEK_ENDPOINT, ModelProvider, model_provider
 
 from . import quota
 from .conversations import MAX_TRANSCRIPT_CHARS, ReplySnapshot
@@ -99,6 +99,7 @@ class ChatRequest(BaseModel):
     _editorial_allowed: bool = PrivateAttr(default=False)
     _persona: str = PrivateAttr(default="")
     _reader: ReaderContext = PrivateAttr(default_factory=ReaderContext)
+    _model_provider: ModelProvider | None = PrivateAttr(default=None)
 
 
 # dataclass 自动生成构造方法，便于在异步迭代器之间共享本轮累计用量。
@@ -211,10 +212,12 @@ async def deepseek_events(
     available_tools = [READ_EXTERNAL_TOOL] if link else schemas
     reasoning_chars = 0
 
+    # 本轮模型请求、外链抓取及费用结算共用入场时读取的配置。
+    provider = request._model_provider or await sync_to_async(model_provider)()
     # async with 在退出时关闭客户端连接。关闭 SDK 自动重试，让时间和用量上限容易掌控。
     async with AsyncOpenAI(
-        api_key=settings.DEEPSEEK_API_KEY,
-        base_url="https://api.deepseek.com",
+        api_key=provider.api_key,
+        base_url=DEEPSEEK_ENDPOINT,
         timeout=18,
         max_retries=0,
     ) as client:
@@ -225,7 +228,7 @@ async def deepseek_events(
             args = {"tools": turn_tools, "tool_choice": "auto"} if turn_tools else {}
             yield "progress", {"step": "model"}
             stream = await client.chat.completions.create(
-                model=settings.DEEPSEEK_MODEL,
+                model=provider.model,
                 messages=messages,
                 stream=True,
                 max_tokens=remaining,
@@ -287,7 +290,7 @@ async def deepseek_events(
                 usage.tokens += metadata.total_tokens
                 remaining -= metadata.completion_tokens
                 if cost is not None:
-                    estimate = estimate_model_cost(settings.DEEPSEEK_MODEL, metadata)
+                    estimate = estimate_model_cost(provider.model, metadata)
                     cost = cost + estimate if estimate is not None else None
             else:
                 # Avoid spending the remaining output budget another time without metering.
@@ -342,7 +345,9 @@ async def deepseek_events(
                             # 取消可能发生在服务商处理完成前后。未收到结果时保留未知费用。
                             usage.fetch_cost_cny = None
                             async with httpx.AsyncClient() as fetch_client:
-                                fetched = await fetch_page(link, fetch_client)
+                                fetched = await fetch_page(
+                                    link, fetch_client, api_key=provider.api_key
+                                )
                                 usage.fetch_cost_cny = fetched.cost_cny
                             page = fetched.page
                             available_tools = (
@@ -408,7 +413,12 @@ async def chat_stream(
             elif mode == "demo":
                 source = demo_events(user_id, request, usage)
             elif asks_web_news(request.message):
-                source = web_news_events(request.message, request.thinking, usage)
+                source = web_news_events(
+                    request.message,
+                    request.thinking,
+                    usage,
+                    provider=request._model_provider,
+                )
             else:
                 source = deepseek_events(user_id, request, usage)
             async with aclosing(source):

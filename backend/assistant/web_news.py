@@ -4,9 +4,11 @@ import re
 from collections.abc import AsyncIterator
 from typing import Protocol
 
-from django.conf import settings
+from asgiref.sync import sync_to_async
 from django.utils import timezone
 from openai import AsyncOpenAI
+
+from integrations.runtime import DEEPSEEK_ENDPOINT, ModelProvider, model_provider
 
 from .external import InvalidExternalLink, external_url
 from .pricing import ModelCost, estimate_model_cost
@@ -75,6 +77,8 @@ async def web_news_events(
     message: str,
     thinking: bool,
     metering: NewsUsage,
+    *,
+    provider: ModelProvider | None = None,
 ) -> AsyncIterator[tuple[str, dict | list]]:
     """Emit native progress, then only publish an answer with vetted source links."""
     model = "deepseek-flash"
@@ -90,10 +94,11 @@ async def web_news_events(
     reasoning_length = 0
     finish = None
     sources = []
+    provider = provider or await sync_to_async(model_provider)()
     # Native web tools run within a single upstream call. No site context or write tools are attached.
     async with AsyncOpenAI(
-        api_key=settings.DEEPSEEK_API_KEY,
-        base_url="https://api.deepseek.com",
+        api_key=provider.api_key,
+        base_url=DEEPSEEK_ENDPOINT,
         timeout=20,
         max_retries=0,
     ) as client:

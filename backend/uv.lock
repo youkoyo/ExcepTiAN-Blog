@@ -428,6 +428,7 @@ name = "personal-blog-backend"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "cryptography" },
     { name = "django" },
     { name = "django-allauth", extra = ["headless"] },
     { name = "django-unfold" },
@@ -453,6 +454,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "cryptography", specifier = ">=50,<51" },
     { name = "django", specifier = ">=5.2.19,<5.3" },
     { name = "django-allauth", extras = ["headless"], specifier = ">=65.23,<66" },
     { name = "django-unfold", specifier = ">=0.60,<1" },

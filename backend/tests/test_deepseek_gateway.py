@@ -347,7 +347,8 @@ def test_external_round_limits_tools_even_when_page_requests_site_access(
     usage = StreamUsage()
     may_save = readable and purpose == "draft"
 
-    async def fetch(url, _client):
+    async def fetch(url, _client, *, api_key):
+        assert api_key == "temporary-sdk-test-key"
         observed_fetches.append(url)
         return FetchResult(page, FETCH_PRICE_CNY if readable else Decimal(0))
 

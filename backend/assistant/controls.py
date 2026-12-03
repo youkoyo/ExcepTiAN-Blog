@@ -1,11 +1,11 @@
 """Coordinate runtime pause state across all backend workers."""
 
-from django.conf import settings
 from django.db import transaction
 from rest_framework.exceptions import APIException, PermissionDenied
 
 from blog.api import Conflict
 from content.audit import audit
+from integrations.runtime import ConfigurationError, ModelProvider, model_provider
 
 from .models import LeaseGate
 
@@ -18,11 +18,14 @@ class AssistantPaused(APIException):
     default_detail = "小管家已暂停，请稍后再试。"
 
 
-def configured_mode() -> str | None:
+def configured_mode(provider: ModelProvider | None = None) -> str | None:
     """Return the configured provider only when it can accept traffic."""
-    mode = settings.BLOG_ASSISTANT_MODE
-    if mode == "demo" or (mode == "deepseek" and settings.DEEPSEEK_API_KEY):
-        return mode
+    try:
+        provider = provider or model_provider()
+    except ConfigurationError:
+        return None
+    if provider.mode == "demo" or (provider.mode == "deepseek" and provider.api_key):
+        return provider.mode
     return None
 
 

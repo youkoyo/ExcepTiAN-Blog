@@ -9,8 +9,10 @@ from typing import Literal
 from urllib.parse import urlsplit
 
 import httpx
-from django.conf import settings
+from asgiref.sync import sync_to_async
 from pydantic import BaseModel, ConfigDict
+
+from integrations.runtime import model_provider
 
 FETCH_ENDPOINT = "https://api.deepseek.com/v1/tools/fetch"
 # https://api-docs.deepseek.com/zh-cn/guides/search/ 截至 2026-12-01
@@ -127,8 +129,12 @@ class FetchResult:
     cost_cny: Decimal | None = None
 
 
-async def fetch_page(url: str, client: httpx.AsyncClient) -> FetchResult:
+async def fetch_page(
+    url: str, client: httpx.AsyncClient, *, api_key: str | None = None
+) -> FetchResult:
     """Use the configured DeepSeek credential only on the documented provider host."""
+    if api_key is None:
+        api_key = (await sync_to_async(model_provider)()).api_key
     payload = bytearray()
     try:
         # 总时限覆盖响应头与正文。流式读原始字节，限制内存，也避免压缩内容膨胀。
@@ -140,7 +146,7 @@ async def fetch_page(url: str, client: httpx.AsyncClient) -> FetchResult:
                 json={"url": url},
                 follow_redirects=False,
                 headers={
-                    "Authorization": f"Bearer {settings.DEEPSEEK_API_KEY}",
+                    "Authorization": f"Bearer {api_key}",
                     "Accept-Encoding": "identity",
                 },
             ) as response,

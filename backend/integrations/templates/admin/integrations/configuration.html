@@ -1,0 +1,52 @@
+{% extends "admin/base_site.html" %}
+
+{# Versioned actions use separate forms so test and activation read the stored draft. #}
+{% block content %}
+<section class="flex flex-col gap-4" aria-labelledby="integration-title">
+    <div>
+        <h1 id="integration-title" class="text-2xl font-semibold text-important">{{ title }}</h1>
+        <p class="mt-1 text-subtle">
+            {% if active_version %}当前生效版本 {{ active_version }}{% else %}当前使用服务器环境配置{% endif %}
+            {% if draft_version %} · 草稿版本 {{ draft_version }}{% endif %}
+            {% if tested %} · 当前草稿通过测试{% endif %}
+        </p>
+    </div>
+    {% if setup_error %}
+        <p class="rounded-default border border-base-200 p-4 dark:border-base-800" role="alert">{{ setup_error }}</p>
+    {% else %}
+        <form method="post" class="flex flex-col gap-4 rounded-default border border-base-200 p-4 dark:border-base-800">
+            {% csrf_token %}
+            <input type="hidden" name="version" value="{{ draft_version }}">
+            {{ form.non_field_errors }}
+            {% for field in form %}
+                <div class="flex max-w-2xl flex-col gap-1">
+                    <span class="font-medium text-important">{{ field.label_tag }}</span>
+                    {{ field }}
+                    {{ field.errors }}
+                    {% if field.help_text %}
+                        <p id="{{ field.id_for_label }}_helptext" class="text-sm text-subtle">{{ field.help_text }}</p>
+                    {% endif %}
+                </div>
+            {% endfor %}
+            <button type="submit" name="action" value="save" class="self-start rounded-default bg-primary-600 px-4 py-2 text-white hover:bg-primary-700">保存草稿</button>
+        </form>
+        {% if draft_version %}
+            <div class="flex flex-wrap items-center gap-3">
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="version" value="{{ draft_version }}">
+                    <button type="submit" name="action" value="test" class="rounded-default border border-base-200 px-4 py-2 dark:border-base-800">{% if is_mail %}发送测试邮件{% else %}测试模型{% endif %}</button>
+                </form>
+                {% if tested %}
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="version" value="{{ draft_version }}">
+                        <button type="submit" name="action" value="activate" class="rounded-default bg-primary-600 px-4 py-2 text-white hover:bg-primary-700">启用此版本</button>
+                    </form>
+                {% endif %}
+            </div>
+            <p class="text-sm text-subtle">{% if is_mail %}测试邮件发往当前管理员邮箱，收到后再启用。{% else %}DeepSeek 测试会消耗少量模型额度。{% endif %}</p>
+        {% endif %}
+    {% endif %}
+</section>
+{% endblock %}

@@ -63,6 +63,7 @@ INSTALLED_APPS = [
     "content",
     "engagement.apps.EngagementConfig",
     "assistant",
+    "integrations",
 ]
 # 请求按列表顺序经过中间件，响应反向返回。先准备 Session，认证才能从中找到用户。
 MIDDLEWARE = [
@@ -111,6 +112,8 @@ AUTH_PASSWORD_VALIDATORS = [
 HEADLESS_ONLY = True
 HEADLESS_CLIENTS = ("browser",)
 HEADLESS_ADAPTER = "accounts.headless.BrowserHeadlessAdapter"
+ACCOUNT_ADAPTER = "accounts.mail.RuntimeAccountAdapter"
+BLOG_INTEGRATION_KEY = os.environ.get("BLOG_INTEGRATION_KEY", "")
 HEADLESS_FRONTEND_URLS = {
     # Keep new email credentials out of browser navigation requests and access logs.
     "account_confirm_email": f"{BLOG_FRONTEND_ORIGIN}/auth/verify-email#key={{key}}",

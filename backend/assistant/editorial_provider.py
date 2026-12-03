@@ -6,9 +6,10 @@ from datetime import datetime, timedelta
 from urllib.parse import quote, urlsplit
 
 import httpx
-from django.conf import settings
 from django.utils.dateparse import parse_datetime
 from pydantic import BaseModel, Field, ValidationError
+
+from integrations.runtime import DEEPSEEK_ENDPOINT, ConfigurationError, model_provider
 
 from .identity import with_agent_persona
 
@@ -91,12 +92,16 @@ def generate_digest(
     persona: str = "",
 ) -> dict[str, str]:
     """Run one bounded search followed by one grounded generation request."""
-    if not settings.DEEPSEEK_API_KEY:
+    try:
+        provider = model_provider()
+    except ConfigurationError as exc:
+        raise EditorialFailure("invalid_provider_configuration") from exc
+    if not provider.api_key:
         raise EditorialFailure("missing_api_key")
     try:
         with httpx.Client(
-            base_url="https://api.deepseek.com",
-            headers={"Authorization": f"Bearer {settings.DEEPSEEK_API_KEY}"},
+            base_url=DEEPSEEK_ENDPOINT,
+            headers={"Authorization": f"Bearer {provider.api_key}"},
             timeout=45,
         ) as client:
             response = client.post(
@@ -116,7 +121,7 @@ def generate_digest(
             response = client.post(
                 "/chat/completions",
                 json={
-                    "model": settings.DEEPSEEK_MODEL,
+                    "model": provider.model,
                     "response_format": {"type": "json_object"},
                     "max_tokens": 3500,
                     "messages": [

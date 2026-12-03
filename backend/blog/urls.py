@@ -12,6 +12,7 @@ from assistant.identity import AgentIdentityResource
 from assistant.views import AccountUsage, ConfirmAction, chat
 from content.site import SiteView, rss, sitemap
 from engagement.site_status import LocalWeather, SiteStatus
+from integrations.admin_views import configuration_page
 
 from .api import unknown_api
 from .health import health, readiness
@@ -24,6 +25,18 @@ urlpatterns = [
     path("healthz", health, name="health"),
     path("readyz", readiness, name="readiness"),
     path("_allauth/", include("allauth.headless.urls")),
+    path(
+        "admin/integrations/mail/",
+        admin.site.admin_view(configuration_page),
+        {"kind": "mail"},
+        name="admin_mail_configuration",
+    ),
+    path(
+        "admin/integrations/model/",
+        admin.site.admin_view(configuration_page),
+        {"kind": "model"},
+        name="admin_model_configuration",
+    ),
     path(
         "admin/server-status/",
         admin.site.admin_view(server_status_page),

@@ -7,14 +7,15 @@ from django.template.response import TemplateResponse
 from django.utils import timezone
 from django.views.decorators.http import require_safe
 
+from accounts.services import is_site_owner
+
 from .health import database_ready
 from .server_metrics import collect_server_metrics
 
 
 def can_view_server_status(request: HttpRequest) -> bool:
     """Restrict OS and deployment information to active site owners."""
-    user = request.user
-    return user.is_active and user.is_staff and user.is_superuser
+    return is_site_owner(request.user)
 
 
 @require_safe

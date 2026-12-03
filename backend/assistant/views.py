@@ -13,6 +13,7 @@ from rest_framework.response import Response
 from blog.api import VerifiedAccount, has_verified_account
 from content.models import Content
 from engagement.site_weather import weather_for_reader
+from integrations.runtime import ConfigurationError, model_provider
 
 from .actions import confirm
 from .controls import AssistantPaused, configured_mode
@@ -33,7 +34,11 @@ async def chat(request):
     user = await request.auser()
     if not await sync_to_async(has_verified_account, thread_sensitive=True)(user):
         return JsonResponse({"code": "account_required"}, status=403)
-    mode = configured_mode()
+    try:
+        provider = await sync_to_async(model_provider)()
+        mode = configured_mode(provider)
+    except ConfigurationError:
+        mode = None
     if mode is None:
         return JsonResponse(
             {
@@ -57,6 +62,7 @@ async def chat(request):
         )
 
     prompt._editorial_allowed = await sync_to_async(can_manage_editorial)(user)
+    prompt._model_provider = provider
     prompt._reader = ReaderContext(
         time_zone=prompt.time_zone,
         weather=partial(

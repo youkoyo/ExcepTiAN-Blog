@@ -394,9 +394,27 @@ GitHub Actions 的本地等效检查定义在 [.github/workflows/ci.yml](.github
 
 ### 配置生产邮件
 
-在 ECS 的生产环境文件设置 `BLOG_SMTP_HOST`、`BLOG_SMTP_USER` 和 `BLOG_SMTP_PASSWORD`，使用邮箱服务商提供的 SMTP 授权码或应用密码。默认使用隐式 TLS（`BLOG_SMTP_SECURITY=ssl`，端口 465）。如果服务商要求 STARTTLS，设 `BLOG_SMTP_SECURITY=starttls`，默认端口为 587。可用 `BLOG_SMTP_PORT` 覆盖端口。默认发件人是 SMTP 用户，服务商允许其他发件人时可通过 `BLOG_SMTP_FROM` 指定。环境文件保留在服务器上。
+站长可在 Django 后台「运维 → 邮件服务」保存 SMTP 草稿、向自己的管理员邮箱发送测试邮件并启用该版本。注册验证及密码重置邮件使用生效配置。页面仅向超级管理员开放。
 
-重启 Django 后，用一个你可以收信的测试邮箱在网站注册，确认能收到邮件、打开正式域名的验证链接并成功登录。此前注册但未完成验证的账号，可以在发信恢复后重新登录以请求验证邮件。生产环境缺少 SMTP 主机、账号或密码时，后台继续可用，公开注册暂时关闭。调试模式仍使用终端或开发邮件文件。
+### 配置模型
+
+在「运维 → 模型服务」设置关闭、演示或 DeepSeek 模式以及对话模型。测试 DeepSeek 模式会发起一次小额模型请求。启用后，新对话与定时发布使用生效配置。联网新闻继续使用支持原生搜索的模型，并共用生效的 DeepSeek 密钥。原有 Agent 暂停开关和用量限制仍然生效。
+
+### 首次启用后台配置
+
+升级时先安装锁定依赖、执行数据库迁移，再重启 Django 和已有的定时发布服务。ECS 在 `BLOG_INTEGRATION_KEY` 中配置一次独立的 URL 安全 Base64 Fernet 密钥。密钥应与环境文件一同安全备份，恢复数据库时需要同一个密钥。操作示例：
+
+```bash
+cd /opt/exceptian/app
+if ! grep -q '^BLOG_INTEGRATION_KEY=.' .env; then
+  umask 077
+  printf '\nBLOG_INTEGRATION_KEY=%s\n' "$(openssl rand -base64 32 | tr '/+' '_-')" >> .env
+fi
+```
+
+尚无生效版本时沿用环境变量。SMTP 的环境变量为 `BLOG_SMTP_HOST`、`BLOG_SMTP_USER` 和 `BLOG_SMTP_PASSWORD`，默认使用隐式 TLS（`BLOG_SMTP_SECURITY=ssl`，端口 465）。如果服务商要求 STARTTLS，设 `BLOG_SMTP_SECURITY=starttls`，默认端口为 587。可用 `BLOG_SMTP_PORT` 覆盖端口，或用 `BLOG_SMTP_FROM` 指定发件人。
+
+启用发信后，用一个你可以收信的测试邮箱注册，确认能收到邮件、打开正式域名的验证链接并成功登录。此前注册但未完成验证的账号，可以在发信恢复后重新登录以请求验证邮件。生产环境需要可用的后台发信配置或完整的 SMTP 环境变量才能开放注册。调试模式默认使用终端或开发邮件文件。
 
 常用配置按用途划分：
 

@@ -88,17 +88,28 @@ def sidebar_navigation(request: HttpRequest) -> list[dict[str, Any]]:
         if items:
             groups.append({"title": title, "separator": True, "items": items})
     if can_view_server_status(request):
+        items = [
+            {
+                "title": "服务器状态",
+                "icon": "monitoring",
+                "link": reverse("admin_server_status"),
+            },
+            {
+                "title": "邮件服务",
+                "icon": "mail",
+                "link": reverse("admin_mail_configuration"),
+            },
+            {
+                "title": "模型服务",
+                "icon": "smart_toy",
+                "link": reverse("admin_model_configuration"),
+            },
+        ]
         groups.append(
             {
                 "title": "运维",
                 "separator": True,
-                "items": [
-                    {
-                        "title": "服务器状态",
-                        "icon": "monitoring",
-                        "link": reverse("admin_server_status"),
-                    }
-                ],
+                "items": items,
             }
         )
     return groups

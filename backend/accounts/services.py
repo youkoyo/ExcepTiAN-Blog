@@ -1,11 +1,16 @@
 """Apply account status changes under the same authorization at every entry point."""
 
-from django.contrib.auth.models import Group
+from django.contrib.auth.models import AnonymousUser, Group
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 
 from .models import User
+
+
+def is_site_owner(actor: User | AnonymousUser) -> bool:
+    """The infrastructure controls require an active staff superuser."""
+    return actor.is_active and actor.is_staff and actor.is_superuser
 
 
 def account_role_state(
