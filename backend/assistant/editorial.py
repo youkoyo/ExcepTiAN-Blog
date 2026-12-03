@@ -13,6 +13,7 @@ from rest_framework.exceptions import APIException, ValidationError
 
 from accounts.models import User
 from content import services
+from content.audit import audit
 from content.images import save_image
 from content.serializers import NewDraftInput
 from engagement.models import Profile
@@ -26,7 +27,7 @@ LEASE_TIME = timedelta(minutes=5)
 
 
 @transaction.atomic
-def configure_identity() -> EditorialDesk:
+def configure_identity(*, actor: User | None = None) -> EditorialDesk:
     """Provision a non-login author explicitly tied to this one editorial account."""
     desk, _ = EditorialDesk.objects.select_for_update().get_or_create(pk=1)
     if desk.author_id:
@@ -58,6 +59,8 @@ def configure_identity() -> EditorialDesk:
     )
     desk.author = author
     desk.save(update_fields=["author"])
+    if actor:
+        audit(actor, "assistant.editorial_initialized", desk.pk)
     return desk
 
 

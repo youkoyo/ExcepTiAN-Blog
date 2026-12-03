@@ -81,7 +81,9 @@ scripts/                本地启动和源码规模检查
 
 带「修改定时发帖 Agent」权限的后台人员，也可在 Agent 聊天中描述定时任务，例如「每天北京时间上午 9 点发布一篇 AI 热点 Top 10」。确认卡展示实际生效的时间、关键词和写作要求，确认后更新后台同一项每日计划。修改时间或主题、暂停任务也使用同一确认流程。
 
-迁移后可在 Windows 项目根目录运行 `./scripts/start-editorial.ps1`，它会建立 Agent 身份并每 30 秒检查时间。部署时先在 `backend` 运行 `uv run --locked --env-file ../.env python manage.py run_editorial --init`，再用系统服务守护 `uv run --locked --env-file ../.env python manage.py run_editorial --watch`，或用 cron 每分钟运行一次同一命令去掉 `--watch`。时间按 `Asia/Shanghai` 解释，当天两小时内可以补跑。定时服务独立于 Web 进程。
+首次用空库部署时，进入后台「运营 → Agent 资料与定时发帖」，点击「初始化 Agent 作者」。页面会创建独立作者并打开配置表单，自动发布默认停用。也可以在 `backend` 运行 `uv run --locked --env-file ../.env python manage.py run_editorial --init` 创建同一个作者。
+
+要让计划开始执行，部署时用系统服务守护 `uv run --locked --env-file ../.env python manage.py run_editorial --watch`，或用 cron 每分钟运行一次同一命令去掉 `--watch`。Windows 本地可运行 `./scripts/start-editorial.ps1`。时间按 `Asia/Shanghai` 解释，当天两小时内可以补跑。定时服务独立于 Web 进程，运行记录会在任务实际开始执行后出现。
 
 ## 站点文案
 

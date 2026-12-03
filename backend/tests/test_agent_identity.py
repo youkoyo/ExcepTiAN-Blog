@@ -3,13 +3,60 @@
 from io import BytesIO
 
 import pytest
+from django.contrib.auth.models import Permission
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from PIL import Image
 from test_site_workflow import client_for
 
-from assistant.editorial import configure_identity
+from accounts.models import User
+from assistant.editorial import AUTHOR_EMAIL, configure_identity
 from assistant.identity import read_agent_persona, with_agent_persona
+from assistant.models import EditorialDesk, EditorialRun
+from content.models import AuditRecord
+
+
+@pytest.mark.django_db
+def test_superuser_can_initialize_editorial_author_from_empty_admin(
+    browser, settings, tmp_path, make_account
+):
+    settings.MEDIA_ROOT = tmp_path
+    listing = reverse("admin:assistant_editorialdesk_changelist")
+    initialize = reverse("admin:assistant_editorialdesk_initialize")
+    viewer = make_account("identity-viewer", is_staff=True)
+    viewer.user_permissions.add(
+        Permission.objects.get(
+            content_type__app_label="assistant", codename="view_editorialdesk"
+        )
+    )
+    browser.force_login(viewer)
+    assert "初始化 Agent 作者" not in browser.get(listing).content.decode()
+    token = browser.cookies["csrftoken"].value
+    assert browser.post(initialize, headers={"X-CSRFToken": token}).status_code == 403
+
+    browser.force_login(
+        make_account("identity-owner", is_staff=True, is_superuser=True)
+    )
+    page = browser.get(listing)
+    assert "初始化 Agent 作者" in page.content.decode()
+    assert not EditorialDesk.objects.exists()
+    assert browser.get(initialize).status_code == 405
+    assert browser.post(initialize).status_code == 403
+    token = browser.cookies["csrftoken"].value
+    target = reverse("admin:assistant_editorialdesk_change", args=[1])
+    for _ in range(2):
+        response = browser.post(initialize, headers={"X-CSRFToken": token})
+        assert response.status_code == 302
+        assert response.url == target
+    desk = EditorialDesk.objects.get()
+    assert not desk.enabled
+    assert not desk.author.has_usable_password()
+    assert User.objects.filter(email=AUTHOR_EMAIL).count() == 1
+    assert (
+        AuditRecord.objects.filter(event="assistant.editorial_initialized").count() == 1
+    )
+    assert not EditorialRun.objects.exists()
+    assert "初始化 Agent 作者" not in browser.get(listing).content.decode()
 
 
 @pytest.mark.django_db

@@ -8,7 +8,7 @@ from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import QuerySet, Sum
-from django.http import HttpRequest
+from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect
 from django.urls import path, reverse
 from django.utils import timezone
@@ -26,6 +26,8 @@ from engagement.models import Profile
 from engagement.social_links import SOCIAL_HOSTS
 
 from .controls import MANAGE_ASSISTANT, configured_mode, get_control, set_enabled
+from .editorial import configure_identity
+from .editorial_provider import EditorialFailure
 from .identity_forms import PROFILE_FIELDS, EditorialDeskForm
 from .models import ChatUsage, EditorialDesk, EditorialRun
 
@@ -35,6 +37,7 @@ class EditorialDeskAdmin(ModelAdmin):
     """Manage the site-owned Agent's identity, persona and publishing schedule."""
 
     form = EditorialDeskForm
+    change_list_template = "admin/assistant/editorialdesk/change_list.html"
     list_display = ("display_name", "daily_at", "enabled")
     fieldsets = (
         (
@@ -71,7 +74,7 @@ class EditorialDeskAdmin(ModelAdmin):
     @admin.display(description="公开主页与当前头像")
     def public_profile(self, obj: EditorialDesk):
         if not obj.author_id:
-            return "请先运行 manage.py run_editorial --init"
+            return "请从定时发帖列表初始化 Agent 作者。"
         avatar_url = public_avatar_url(obj.author)
         preview = (
             format_html(
@@ -93,6 +96,44 @@ class EditorialDeskAdmin(ModelAdmin):
 
     def has_delete_permission(self, request, obj=None) -> bool:
         return False
+
+    def get_urls(self):
+        return [
+            path(
+                "initialize/",
+                self.admin_site.admin_view(self.initialize_identity),
+                name="assistant_editorialdesk_initialize",
+            ),
+            *super().get_urls(),
+        ]
+
+    def changelist_view(self, request: HttpRequest, extra_context=None):
+        # 用真实初始化状态判断空页，避免搜索无结果时误显示初始化按钮。
+        context = {
+            **(extra_context or {}),
+            "editorial_identity_missing": not EditorialDesk.objects.filter(
+                pk=1, author__isnull=False
+            ).exists(),
+            "can_initialize_identity": self.has_change_permission(request),
+        }
+        return super().changelist_view(request, context)
+
+    @method_decorator(require_POST)
+    def initialize_identity(self, request: HttpRequest) -> HttpResponse:
+        """Create the one dedicated author and open its editable settings."""
+        if not self.has_change_permission(request):
+            raise PermissionDenied
+        try:
+            desk = configure_identity(actor=request.user)
+        except EditorialFailure:
+            self.message_user(
+                request,
+                "初始化失败，Agent 的保留邮箱已被占用。请检查用户管理中的账号。",
+                messages.ERROR,
+            )
+            return redirect("admin:assistant_editorialdesk_changelist")
+        self.message_user(request, "Agent 作者已就绪，可以编辑资料和发帖计划。")
+        return redirect("admin:assistant_editorialdesk_change", desk.pk)
 
     def changeform_view(self, request, object_id=None, form_url="", extra_context=None):
         try:
