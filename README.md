@@ -85,6 +85,8 @@ scripts/                本地启动和源码规模检查
 
 要让计划开始执行，部署时用系统服务守护 `uv run --locked --env-file ../.env python manage.py run_editorial --watch`，或用 cron 每分钟运行一次同一命令去掉 `--watch`。Windows 本地可运行 `./scripts/start-editorial.ps1`。时间按 `Asia/Shanghai` 解释，当天两小时内可以补跑。定时服务独立于 Web 进程，运行记录会在任务实际开始执行后出现。
 
+搜索阶段使用 DeepSeek 的日期过滤，发布前仍检查来源时间必须在过去 24 小时内。当天任务因 `no_recent_sources` 失败时，可在 `backend` 运行 `uv run --locked --env-file ../.env python manage.py run_editorial --retry-no-sources` 人工重试同一条记录。该命令只处理当天的这一类失败，找到合格来源并生成简报后会按原计划公开发帖。
+
 ## 站点文案
 
 后台「运营 → 站点文案」按语言编辑首页欢迎语、轮播短句和关于页小标题与正文。短句每行一条，按顺序每 10 秒切换。文案会在刷新页面时生效。应用 `content.0007_site_copy` 和 `0008_seed_site_copy` 创建并预填三种语言的文案。回滚到 `0006` 前，先备份编辑过的内容。

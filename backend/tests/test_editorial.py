@@ -11,7 +11,11 @@ from rest_framework.test import APIClient
 from test_site_workflow import client_for, draft, moderate, submit
 
 from assistant.editorial import configure_identity, run_due
-from assistant.editorial_provider import recent_sources
+from assistant.editorial_provider import (
+    EditorialFailure,
+    recent_search_query,
+    recent_sources,
+)
 from assistant.models import EditorialRun
 from assistant.tools import run_tool, tool_schema
 
@@ -102,6 +106,45 @@ def test_news_sources_need_recent_public_timestamps_and_distinct_safe_urls():
     assert [row["url"] for row in recent_sources({"results": rows}, NOW)] == [
         "https://example.test/ai"
     ]
+
+
+def test_search_filters_dates_before_applying_the_exact_time_window():
+    as_of = datetime(2026, 12, 4, 4, 31, tzinfo=ZoneInfo("Asia/Shanghai"))
+    assert recent_search_query("AI 热点", as_of) == "AI 热点 after:2026-12-01"
+    query = recent_search_query("人工智能" * 50, as_of)
+    assert len(query) == 128 and query.endswith(" after:2026-12-01")
+
+
+@pytest.mark.django_db
+def test_manual_retry_reuses_todays_failed_run_and_cannot_duplicate_post(
+    settings, tmp_path
+):
+    settings.MEDIA_ROOT = tmp_path
+    desk = configure_identity()
+    desk.enabled = True
+    desk.save(update_fields=["enabled"])
+    fields = {
+        "title": "AI 资讯日报",
+        "summary": "导语",
+        "markdown": "来自近期公开资料。",
+    }
+    with patch(
+        "assistant.editorial.generate_digest",
+        side_effect=[EditorialFailure("no_recent_sources"), fields],
+    ) as generate:
+        assert not run_due(NOW, retry_no_sources=True)
+        assert run_due(NOW)
+        failed = EditorialRun.objects.get(day=NOW.date())
+        assert failed.error_code == "no_recent_sources"
+        assert not run_due(NOW + timedelta(minutes=1))
+        assert run_due(NOW + timedelta(hours=3), retry_no_sources=True)
+        assert not run_due(NOW + timedelta(hours=3), retry_no_sources=True)
+        assert generate.call_count == 2
+    failed.refresh_from_db()
+    assert failed.state == EditorialRun.State.PUBLISHED
+    assert failed.error_code == ""
+    assert EditorialRun.objects.count() == 1
+    assert failed.publication_id is not None
 
 
 @pytest.mark.django_db

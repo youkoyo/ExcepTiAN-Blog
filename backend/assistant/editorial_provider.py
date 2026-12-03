@@ -2,7 +2,7 @@
 
 import json
 import re
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from urllib.parse import quote, urlsplit
 
 import httpx
@@ -12,6 +12,9 @@ from pydantic import BaseModel, Field, ValidationError
 from integrations.runtime import DEEPSEEK_ENDPOINT, ConfigurationError, model_provider
 
 from .identity import with_agent_persona
+
+RECENT_WINDOW = timedelta(hours=24)
+MAX_SEARCH_QUERY = 128
 
 
 class EditorialFailure(Exception):
@@ -28,6 +31,14 @@ class Digest(BaseModel):
     title: str = Field(min_length=1, max_length=140)
     summary: str = Field(min_length=1, max_length=300)
     items: list[DigestItem] = Field(min_length=1, max_length=15)
+
+
+def recent_search_query(query: str, as_of: datetime) -> str:
+    """Use the provider's date operator while keeping exact timestamp checks locally."""
+    cutoff = (as_of - RECENT_WINDOW).astimezone(UTC).date()
+    # 搜索按日过滤。前移一天，避免日期边界排除实际仍在 24 小时内的报道。
+    suffix = f" after:{cutoff - timedelta(days=1)}"
+    return f"{query.strip()[: MAX_SEARCH_QUERY - len(suffix)].rstrip()}{suffix}"
 
 
 def recent_sources(payload: dict, as_of: datetime) -> list[dict]:
@@ -55,7 +66,7 @@ def recent_sources(payload: dict, as_of: datetime) -> list[dict]:
             or parsed.username
             or not published
             or not published.tzinfo
-            or not as_of - timedelta(days=1) <= published <= as_of
+            or not as_of - RECENT_WINDOW <= published <= as_of
         ):
             continue
         url = parsed._replace(fragment="").geturl()
@@ -105,7 +116,8 @@ def generate_digest(
             timeout=45,
         ) as client:
             response = client.post(
-                "/v1/tools/search", json={"query": query, "count": 30}
+                "/v1/tools/search",
+                json={"query": recent_search_query(query, as_of), "count": 50},
             )
             response.raise_for_status()
             sources = recent_sources(response.json(), as_of)

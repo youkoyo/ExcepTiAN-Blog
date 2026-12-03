@@ -25,6 +25,11 @@ class Command(BaseCommand):
             action="store_true",
             help="Check for due work once every 30 seconds.",
         )
+        flags.add_argument(
+            "--retry-no-sources",
+            action="store_true",
+            help="Manually retry today's failed run only if it lacked recent sources.",
+        )
 
     def handle(self, *args, **options):
         if options["init"]:
@@ -35,7 +40,14 @@ class Command(BaseCommand):
             self.stdout.write("Editorial identity ready.")
             return
         if not options["watch"]:
-            run_due(timezone.now())
+            retried = options["retry_no_sources"]
+            started = run_due(timezone.now(), retry_no_sources=retried)
+            if retried:
+                self.stdout.write(
+                    "Retry finished. Check the editorial run record."
+                    if started
+                    else "No eligible no-recent-sources failure to retry today."
+                )
             return
         self.stdout.write("Editorial scheduler is watching.")
         try:
