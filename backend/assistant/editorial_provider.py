@@ -11,12 +11,14 @@ from pydantic import BaseModel, Field, ValidationError
 
 from integrations.runtime import DEEPSEEK_ENDPOINT, ConfigurationError, model_provider
 
+from .editorial_feeds import FEEDS_BY_TOPIC, TOPIC_LABELS, read_feed
 from .identity import with_agent_persona
 
 RECENT_WINDOW = timedelta(hours=24)
 MAX_SEARCH_QUERY = 128
 MAX_SEARCH_GROUPS = 3
 GROUP_CANDIDATE_LIMIT = 12
+FEED_CANDIDATE_LIMIT = 6
 
 
 class EditorialFailure(Exception):
@@ -125,14 +127,23 @@ def collect_sources(
             response.raise_for_status()
         except httpx.HTTPError as exc:
             error = exc
-            continue
-        rows = recent_sources(response.json(), as_of)
+            rows = []
+        else:
+            rows = recent_sources(response.json(), as_of)
         if section:
             # 每个栏目独立保留候选，避免某个热门栏目占满给模型的上下文。
             rows = [row for row in rows if row["url"] not in seen][
                 :GROUP_CANDIDATE_LIMIT
             ]
+            if not rows:
+                # 仅已识别的栏目补充官方订阅源，自定义栏目仍按原关键词检索。
+                topic = TOPIC_LABELS.get(section.casefold())
+                for url in FEEDS_BY_TOPIC.get(topic, ()):
+                    feed_rows = recent_sources({"results": read_feed(url)}, as_of)
+                    rows.extend(feed_rows[:FEED_CANDIDATE_LIMIT])
         for row in rows:
+            if row["url"] in seen:
+                continue
             seen.add(row["url"])
             sources.append(
                 {

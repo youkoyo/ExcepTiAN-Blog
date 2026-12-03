@@ -13,8 +13,10 @@ from rest_framework.test import APIClient
 from test_site_workflow import client_for, draft, moderate, submit
 
 from assistant.editorial import configure_identity, run_due
+from assistant.editorial_feeds import FEEDS_BY_TOPIC
 from assistant.editorial_provider import (
     EditorialFailure,
+    collect_sources,
     generate_digest,
     recent_search_query,
     recent_sources,
@@ -197,9 +199,57 @@ def test_grouped_digest_reports_upstream_failure_when_no_sources_are_available()
             "assistant.editorial_provider.model_provider",
             return_value=SimpleNamespace(api_key="test", model="test"),
         ),
+        patch("assistant.editorial_provider.read_feed", return_value=[]),
         pytest.raises(EditorialFailure, match="provider_request_failed"),
     ):
         generate_digest("政坛:外交 | 科技:芯片 | AI:模型", "中文", 5, NOW)
+
+
+def test_stale_search_uses_dated_publisher_feed_without_forwarding_credentials():
+    as_of = datetime(2026, 12, 4, 5, 10, tzinfo=ZoneInfo("Asia/Shanghai"))
+    stale = {
+        "date": "2026-12-02T16:00:00+00:00",
+        "url": "https://example.test/stale",
+        "title": "旧文章",
+        "summary": "旧文章内容",
+    }
+    feed = """<rss><channel>
+      <item><title>近期新闻</title><link>https://example.test/new</link>
+        <pubDate>Thu, 03 Dec 2026 20:00:00 GMT</pubDate>
+        <description><![CDATA[<p>新闻摘要</p>]]></description>
+      </item>
+      <item><title>超出窗口</title><link>https://example.test/stale</link>
+        <pubDate>Wed, 02 Dec 2026 16:00:00 GMT</pubDate>
+        <description>旧文章内容</description>
+      </item>
+      <item><title>没有日期</title><link>https://example.test/unknown</link>
+        <description>摘要</description>
+      </item>
+    </channel></rss>"""
+    urls = []
+
+    def read_rss(request):
+        assert "Authorization" not in request.headers
+        urls.append(str(request.url))
+        return httpx.Response(200, text=feed)
+
+    with (
+        httpx.Client(
+            base_url="https://example.test",
+            headers={"Authorization": "Bearer test"},
+            transport=httpx.MockTransport(
+                lambda request: httpx.Response(200, json={"results": [stale]})
+            ),
+        ) as search,
+        httpx.Client(transport=httpx.MockTransport(read_rss)) as rss,
+        patch("assistant.editorial_feeds.httpx.stream", side_effect=rss.stream),
+    ):
+        sources = collect_sources(search, [("政治与公共事务", "新闻")], as_of)
+
+    assert urls == list(FEEDS_BY_TOPIC["politics"])
+    assert [
+        (row["section"], row["id"], row["url"], row["summary"]) for row in sources
+    ] == [("政治与公共事务", 1, "https://example.test/new", "新闻摘要")]
 
 
 @pytest.mark.django_db
