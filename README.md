@@ -383,7 +383,7 @@ GitHub Actions 的本地等效检查定义在 [.github/workflows/ci.yml](.github
 
 ## 生产部署
 
-项目计划部署到 2 核 2 GiB 的 Ubuntu ECS。建议在 Linux x64 构建机生成 Next.js standalone 发布产物，将 `public` 和 `.next/static` 放到 standalone 中的 `apps/web` 目录。ECS 运行 Node.js、Django ASGI、PostgreSQL 和 Nginx。当前 CI 负责检查和构建，服务器发布由站主执行。
+项目按 2 核 2 GiB 的 Ubuntu ECS 规划。GitHub Actions 的 [Build ECS frontend](.github/workflows/ecs-build.yml) 在 Linux x64 上构建 Shiro，并上传 `exceptian-web-linux-x64`。在运行记录的 Artifacts 区域下载压缩包和校验文件。服务器解包后以 Node.js 24 运行 `apps/web/server.js`。在 ECS 上运行 Node.js、Django ASGI、PostgreSQL 和 Nginx，应用发布由站主执行。
 
 1. **配置生产环境。** 从 [配置示例](.env.example)了解变量，在服务器创建独立环境文件。设置 `DJANGO_DEBUG=0`、独立的 `DJANGO_SECRET_KEY` 与数据库密码、正式域名的 `DJANGO_ALLOWED_HOSTS` 和 HTTPS 的 `BLOG_FRONTEND_ORIGIN`。把 `BLOG_MEDIA_ROOT` 与 `DJANGO_STATIC_ROOT` 指向独立目录。DeepSeek Key 放在服务器端。
 2. **启动数据库并建表。** 用 `docker compose -p exceptian-production up -d --wait database` 启动 PostgreSQL。在 `backend` 运行 `uv sync --locked --no-dev`，然后用生产环境文件执行 `manage.py migrate`、`manage.py collectstatic --noinput` 和 `manage.py createsuperuser`。正式站从空库起步，演示账号由本地初始化命令单独创建。

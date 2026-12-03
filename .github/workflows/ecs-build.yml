@@ -1,0 +1,58 @@
+# Build the Linux front-end release without installing build tools on ECS.
+name: Build ECS frontend
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ecs-build.yml'
+      - '.node-version'
+      - 'frontend/**'
+
+permissions:
+  contents: read
+
+jobs:
+  standalone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DJANGO_INTERNAL_ORIGIN: http://127.0.0.1:8000
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - name: Install locked dependencies
+        working-directory: frontend
+        run: corepack pnpm install --frozen-lockfile --ignore-scripts
+      - name: Build Shiro
+        working-directory: frontend
+        run: corepack pnpm --filter @shiro/web run build
+      - name: Package the standalone server
+        shell: bash
+        run: |
+          set -euo pipefail
+          web=frontend/apps/web
+          standalone="$web/.next/standalone"
+          runtime="$standalone/apps/web"
+          test -f "$runtime/server.js"
+          mkdir -p "$runtime/.next"
+          cp -a "$web/.next/static" "$runtime/.next/"
+          cp -a "$web/public" "$runtime/"
+          cp frontend/LICENSE frontend/ADDITIONAL_TERMS.md "$runtime/"
+          tar -C "$standalone" -czf "$RUNNER_TEMP/exceptian-web-linux-x64.tar.gz" .
+          cd "$RUNNER_TEMP"
+          sha256sum exceptian-web-linux-x64.tar.gz > exceptian-web-linux-x64.tar.gz.sha256
+      - uses: actions/upload-artifact@v7
+        with:
+          name: exceptian-web-linux-x64
+          path: |
+            ${{ runner.temp }}/exceptian-web-linux-x64.tar.gz
+            ${{ runner.temp }}/exceptian-web-linux-x64.tar.gz.sha256
+          if-no-files-found: error
+          retention-days: 14
