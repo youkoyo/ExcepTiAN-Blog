@@ -68,7 +68,7 @@ def configure_identity(*, actor: User | None = None) -> EditorialDesk:
 def claim_today(
     now: datetime, *, retry_no_sources: bool = False
 ) -> tuple[EditorialDesk, EditorialRun] | None:
-    """Reserve one local-day slot. Only expired in-flight jobs may be reclaimed."""
+    """Reserve one local-day slot and allow a new time after a failed attempt."""
     desk = EditorialDesk.objects.select_for_update().filter(pk=1, enabled=True).first()
     if desk is None or not desk.author_id:
         return None
@@ -78,38 +78,35 @@ def claim_today(
         not retry_no_sources and local >= scheduled + timedelta(hours=2)
     ):
         return None
+    run = EditorialRun.objects.select_for_update().filter(day=local.date()).first()
+    if run is None:
+        if retry_no_sources:
+            return None
+        return desk, EditorialRun.objects.create(day=local.date(), started_at=now)
+
+    if run.publication_id or run.state == EditorialRun.State.PUBLISHED:
+        return None
     if retry_no_sources:
-        # 人工重试只领取当天确切因缺少近期来源而失败的记录。
-        run = (
-            EditorialRun.objects.select_for_update()
-            .filter(
-                day=local.date(),
-                state=EditorialRun.State.FAILED,
-                error_code="no_recent_sources",
-                publication__isnull=True,
-            )
-            .first()
-        )
-        if run is None:
+        if (
+            run.state != EditorialRun.State.FAILED
+            or run.error_code != "no_recent_sources"
+        ):
             return None
-        run.lease = uuid4()
-        run.started_at = now
-        run.completed_at = None
-        run.error_code = ""
-        run.state = EditorialRun.State.RUNNING
-        run.save(
-            update_fields=["lease", "started_at", "completed_at", "error_code", "state"]
-        )
-        return desk, run
-    run, created = EditorialRun.objects.get_or_create(
-        day=local.date(), defaults={"started_at": now}
+    elif run.state == EditorialRun.State.FAILED:
+        # 失败后改到更晚的时刻才会重新执行，原计划的每分钟检查不会反复请求上游。
+        if not run.completed_at or scheduled <= run.completed_at:
+            return None
+    elif run.state != EditorialRun.State.RUNNING or now - run.started_at < LEASE_TIME:
+        return None
+
+    run.lease = uuid4()
+    run.started_at = now
+    run.completed_at = None
+    run.error_code = ""
+    run.state = EditorialRun.State.RUNNING
+    run.save(
+        update_fields=["lease", "started_at", "completed_at", "error_code", "state"]
     )
-    if not created:
-        if run.state != EditorialRun.State.RUNNING or now - run.started_at < LEASE_TIME:
-            return None
-        run.lease = uuid4()
-        run.started_at = now
-        run.save(update_fields=["lease", "started_at"])
     return desk, run
 
 

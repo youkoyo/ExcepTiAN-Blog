@@ -235,6 +235,47 @@ def test_manual_retry_reuses_todays_failed_run_and_cannot_duplicate_post(
 
 
 @pytest.mark.django_db
+def test_failed_run_can_be_rescheduled_to_later_today(settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path
+    desk = configure_identity()
+    desk.enabled = True
+    desk.save(update_fields=["enabled"])
+    fields = {
+        "title": "资讯日报",
+        "summary": "导语",
+        "markdown": "来自近期公开资料。",
+    }
+    with (
+        patch(
+            "assistant.editorial.timezone.now", return_value=NOW + timedelta(seconds=30)
+        ),
+        patch(
+            "assistant.editorial.generate_digest",
+            side_effect=[EditorialFailure("no_recent_sources"), fields],
+        ) as generate,
+    ):
+        assert run_due(NOW)
+        run = EditorialRun.objects.get(day=NOW.date())
+        assert run.state == EditorialRun.State.FAILED
+        assert not run_due(NOW + timedelta(minutes=1))
+
+        later = NOW + timedelta(minutes=40)
+        desk.daily_at = later.time()
+        desk.save(update_fields=["daily_at", "updated_at"])
+        assert not run_due(later - timedelta(seconds=1))
+        assert run_due(later)
+        run.refresh_from_db()
+        assert run.state == EditorialRun.State.PUBLISHED and run.started_at == later
+
+        later += timedelta(minutes=15)
+        desk.daily_at = later.time()
+        desk.save(update_fields=["daily_at", "updated_at"])
+        assert not run_due(later)
+        assert generate.call_count == 2
+    assert EditorialRun.objects.count() == 1
+
+
+@pytest.mark.django_db
 def test_chat_editorial_requires_confirmation_and_live_permissions(
     settings, tmp_path, make_account
 ):
