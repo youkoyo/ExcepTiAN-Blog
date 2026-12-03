@@ -1,0 +1,7 @@
+{# The visible value carries the data for screen readers. Width uses a shared scale set by the caller. #}
+<div class="flex items-center gap-3">
+    <div aria-hidden="true" class="grow overflow-hidden rounded-full bg-base-100 dark:bg-base-800">
+        <span class="block h-2 rounded-full bg-primary-600 dark:bg-primary-400" style="width: {% widthratio value maximum 100 %}%"></span>
+    </div>
+    <span class="shrink-0 font-medium tabular-nums text-important">{{ value }}</span>
+</div>

@@ -1,0 +1,12 @@
+{
+  "title": "Recommended for you",
+  "signIn": "Sign in to see recommended articles and projects.",
+  "settings": "Recommendation settings",
+  "loading": "Loading recommendations…",
+  "loadFailed": "We couldn’t load recommendations. Try again.",
+  "empty": "There are no published articles or projects to recommend yet.",
+  "article": "Article",
+  "project": "Project",
+  "topicReason": "From your recent interest in {topics}",
+  "recent": "Recently published"
+}

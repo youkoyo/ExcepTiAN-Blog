@@ -1,0 +1,27 @@
+{% extends "admin/change_form.html" %}
+{# 账号状态单独提交，确认目标后才会改变登录权限。 #}
+{% block content %}
+{{ block.super }}
+{% if original and account_status_url %}
+<section class="mt-6 max-w-2xl rounded border border-base-200 p-5 dark:border-base-700">
+  <h2 class="mb-3 font-semibold">账号状态</h2>
+  <details>
+    {% if original.is_active %}
+    <summary class="cursor-pointer font-medium" data-cursor-intent="warning">停用账号</summary>
+    <p class="mt-2 mb-3">停用「{{ original.email }}」后，该账号将无法登录或继续执行需要登录的操作。</p>
+    {% else %}
+    <summary class="cursor-pointer font-medium" data-cursor-intent="positive">重新启用账号</summary>
+    <p class="mt-2 mb-3">重新启用「{{ original.email }}」后，该账号可以登录并使用原有权限。</p>
+    {% endif %}
+    <form method="post" action="{{ account_status_url }}">
+      {% csrf_token %}
+      {% if original.is_active %}
+      <button type="submit" name="action" value="disable" data-cursor-intent="warning" class="rounded border border-base-400 px-4 py-2">确认停用</button>
+      {% else %}
+      <button type="submit" name="action" value="enable" data-cursor-intent="positive" class="rounded border border-base-400 px-4 py-2">确认启用</button>
+      {% endif %}
+    </form>
+  </details>
+</section>
+{% endif %}
+{% endblock %}

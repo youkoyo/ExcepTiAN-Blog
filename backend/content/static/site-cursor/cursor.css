@@ -1,0 +1,73 @@
+/* 使用浏览器原生光标，前台、Radix 弹窗和 Django 后台共用 Kibo 指针。 */
+@media (any-pointer: fine) and (forced-colors: none) {
+  :root {
+    --site-cursor-image: url("./pointer.svg#default");
+    cursor:
+      var(--site-cursor-image) 2 2,
+      auto;
+  }
+
+  html [data-cursor-intent="positive"],
+  html :where(#login-form) :is(button, input)[type="submit"],
+  html
+    :is(button, input):is(
+      [name="_save"],
+      [name="_continue"],
+      [name="_addanother"],
+      [name="_saveasnew"]
+    ) {
+    --site-cursor-image: url("./pointer.svg#positive");
+  }
+
+  html [data-cursor-intent="warning"],
+  html a[href*="/admin/"][href*="/delete/"],
+  html :where(.delete-confirmation) :is(button, input)[type="submit"] {
+    --site-cursor-image: url("./pointer.svg#warning");
+  }
+
+  /* 2 2 是箭头尖端的位置。图片加载失败时仍使用原生交互光标。 */
+  html
+    :is(
+      a[href],
+      button,
+      label,
+      select,
+      summary,
+      input:where(
+        [type="button"],
+        [type="submit"],
+        [type="reset"],
+        [type="checkbox"],
+        [type="radio"]
+      ),
+      [role="button"],
+      .cursor-pointer
+    ):not(:disabled, [aria-disabled="true"]) {
+    cursor:
+      var(--site-cursor-image) 2 2,
+      pointer;
+  }
+
+  /* 编辑文字时保留插入符，禁用控件也保留不可操作的反馈。 */
+  html
+    :is(
+      textarea,
+      [contenteditable="true"],
+      input:where(
+        :not([type]),
+        [type="text"],
+        [type="email"],
+        [type="password"],
+        [type="search"],
+        [type="url"],
+        [type="tel"],
+        [type="number"]
+      )
+    ):not(:disabled, [aria-disabled="true"]) {
+    cursor: text;
+  }
+
+  html :is(:disabled, [aria-disabled="true"]) {
+    cursor: not-allowed;
+  }
+}

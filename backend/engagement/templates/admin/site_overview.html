@@ -1,0 +1,33 @@
+{% extends "admin/index.html" %}
+
+{# Add the site snapshot above Unfold's standard dashboard content. #}
+{% block content %}
+    <section aria-label="站点统计" class="mb-8">
+        <div class="mb-3 flex flex-wrap items-baseline gap-2">
+            <h2 class="font-semibold text-font-important-light dark:text-font-important-dark">站点统计</h2>
+            <span class="text-sm text-font-subtle-light dark:text-font-subtle-dark">在线人数按最近 2 分钟统计，刷新页面可更新。</span>
+        </div>
+        <div class="flex flex-wrap gap-3">
+            <figure class="min-w-0 grow rounded-default border border-base-200 bg-white p-4 dark:border-base-800 dark:bg-base-900">
+                <figcaption class="mb-3 font-semibold text-important">当前在线</figcaption>
+                <dl class="flex flex-col gap-3">
+                    <div>
+                        <dt class="text-sm">在线访客</dt>
+                        <dd>{% include "admin/charts/bar.html" with value=site_statistics.visitors maximum=online_chart_scale only %}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-sm">已登录用户</dt>
+                        <dd>{% include "admin/charts/bar.html" with value=site_statistics.users maximum=online_chart_scale only %}</dd>
+                    </div>
+                </dl>
+            </figure>
+            <dl class="rounded-default border border-base-200 bg-white p-4 dark:border-base-800 dark:bg-base-900">
+                <div>
+                    <dt class="text-sm text-subtle">建站天数</dt>
+                    <dd class="mt-2 text-2xl font-semibold tabular-nums text-important">{{ site_statistics.days_online|default_if_none:"—" }}</dd>
+                </div>
+            </dl>
+        </div>
+    </section>
+    {{ block.super }}
+{% endblock %}

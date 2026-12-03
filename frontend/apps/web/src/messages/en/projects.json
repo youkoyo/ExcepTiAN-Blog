@@ -1,0 +1,12 @@
+{
+  "page_title": "Projects",
+  "demo_link": "Live demo",
+  "source_link": "Source code",
+  "recording": {
+    "title": "Agent workflow demo",
+    "mode": "Demo mode · Sample data",
+    "summary": "The Agent searches the site, cites the source and previews a draft. After the user confirms, the saved draft appears in the writing studio.",
+    "open_agent": "Go to Agent",
+    "open_recording": "Open the recording directly"
+  }
+}

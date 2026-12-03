@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <!-- Kibo UI CursorPointer geometry (MIT). See frontend/THIRD-PARTY-NOTICES.md. -->
+  <defs>
+    <path id="kibo-pointer" d="M19.438 6.716 1.115.05A.832.832 0 0 0 .05 1.116L6.712 19.45a.834.834 0 0 0 1.557.025l3.198-8 7.995-3.2a.833.833 0 0 0 0-1.559h-.024Z" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>
+  </defs>
+  <!-- Each named view crops the same pointer shape to one 24×24 cursor image. -->
+  <view id="default" viewBox="0 0 24 24"/>
+  <view id="warning" viewBox="24 0 24 24"/>
+  <view id="positive" viewBox="48 0 24 24"/>
+  <use href="#kibo-pointer" x="2" y="2" fill="#2563eb"/>
+  <use href="#kibo-pointer" x="26" y="2" fill="#dc2626"/>
+  <use href="#kibo-pointer" x="50" y="2" fill="#15803d"/>
+</svg>

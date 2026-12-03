@@ -1,0 +1,10 @@
+{# Percentages share a 0–100 scale. The client draws only observed samples. #}
+<figure class="mt-4" aria-label="{{ caption }}">
+    <figcaption class="mb-1 text-sm text-subtle">{{ caption }}（0–100%）</figcaption>
+    <svg viewBox="0 0 300 84" preserveAspectRatio="none" aria-hidden="true" class="block h-20 w-full overflow-visible text-primary-600 dark:text-primary-400">
+        <path d="M0 2H300 M0 42H300 M0 82H300" fill="none" stroke="currentColor" opacity=".2" vector-effect="non-scaling-stroke"/>
+        <path data-series="{{ key }}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/>
+    </svg>
+    <div class="mt-1 flex justify-between text-sm tabular-nums text-subtle"><span>10 分钟前</span><span>现在</span></div>
+    <p data-field="{{ key }}-trend" class="mt-1 text-sm text-subtle">收集到两次有效读数后绘制趋势</p>
+</figure>

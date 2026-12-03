@@ -1,0 +1,156 @@
+{
+  "title": "Agent",
+  "temporary": "会話はこのページ内だけに保持されます",
+  "newChat": "新しいチャット",
+  "copyReply": "回答をコピー",
+  "replyCopied": "回答をコピーしました",
+  "replyCopyFailed": "回答をコピーできませんでした",
+  "process": {
+    "elapsed": "{seconds} 秒",
+    "title": "処理の流れ",
+    "thinkingToggle": "深い思考",
+    "thinkingHint": "このターンのみ DeepSeek の思考モードを使います。待ち時間と使用量が増えることがあります。",
+    "reasoning": "DeepSeek の思考過程",
+    "steps": {
+      "count": "公開記事を集計しています…",
+      "clock": "現在の日付と時刻を確認しています…",
+      "weather": "現地の天気を確認しています…",
+      "model": "DeepSeek に問い合わせています…",
+      "search": "サイト内を検索しています…",
+      "readPublic": "記事の公開版を読んでいます…",
+      "readPrivate": "許可された自分の原稿を読んでいます…",
+      "recommend": "おすすめの記事を探しています…",
+      "fetch": "リンク先のページを読んでいます…",
+      "webSearch": "ウェブを検索して情報源を確認しています…",
+      "proposal": "操作の提案を準備しています…",
+      "answer": "回答を生成しています…"
+    }
+  },
+  "usage": {
+    "title": "今日の使用量",
+    "shortTitle": "使用量",
+    "close": "使用量を閉じる",
+    "loading": "使用量を読み込み中です…",
+    "loadFailed": "現在、使用量を取得できません。",
+    "limit": "1 日の上限 {count, number} トークン",
+    "used": "使用済みトークン",
+    "remaining": "残りトークン",
+    "reservation": "処理中のリクエストが確保している {count, number} トークンを含みます。",
+    "requestMinimum": "新しいリクエストには {count, number} トークン以上の空きが必要です。",
+    "estimate": "今日の推定料金（人民元）",
+    "noEstimate": "料金を推定できません",
+    "estimateHint": "モデルの料金は DeepSeek の時間帯別料金に基づく推定額です。判明しているウェブ取得料金も含まれます。",
+    "unpriced": "{count, number} 件のリクエストは料金データが不完全です。判明している金額だけを含めています。"
+  },
+  "signInRequired": "ログインしてメールアドレスを確認すると、Agent と会話できます。",
+  "composerPlaceholder": "メッセージを入力…",
+  "composerLabel": "Agent へのメッセージ",
+  "privateLabel": "今回の下書きへのアクセスを許可",
+  "privateHint": "有効にすると、今回の依頼に必要な下書きの一部が DeepSeek に送信されることがあります。",
+  "send": "送信",
+  "stop": "生成を停止",
+  "emptyTitle": "この Agent にできること",
+  "emptyDescription": "公開ページの要約、ブログ内検索、記事のおすすめ、原稿の管理を依頼できます。",
+  "capabilities": {
+    "instruction": "機能を選ぶと、編集できる入力例が入力欄に入ります。",
+    "web": {
+      "title": "ウェブページを要約",
+      "detail": "公開 URL を 1 件貼り付けると、ニュースの要点や出典付きの学習ノートにまとめます。"
+    },
+    "search": {
+      "title": "ブログ内を検索",
+      "detail": "公開済みの記事やプロジェクトを探し、元のページを開けます。"
+    },
+    "recommend": {
+      "title": "おすすめの記事を探す",
+      "detail": "自分に合った記事を、その理由と一緒に確認できます。"
+    },
+    "draft": {
+      "title": "下書きを作成",
+      "detail": "アイデアを原稿にまとめ、プレビューを確認してから保存できます。"
+    },
+    "manage": {
+      "title": "自分の原稿を管理",
+      "detail": "編集、審査への提出、公開停止、削除の提案を確認して実行できます。"
+    }
+  },
+  "promptWeb": "この公開ページをニュースの要点にまとめ、出典のリンクを添えてください。URL： ",
+  "promptManage": "作業スペースの原稿を編集したいです。原稿の ID と変更したい内容を聞き、確認用の提案を表示してください。",
+  "promptSearch": "サイト内で Django の記事を探す",
+  "promptDraft": "Django の学習ノートの下書きを作って",
+  "promptRecommend": "自分に合った記事をいくつか勧めて",
+  "transcriptLabel": "会話",
+  "you": "あなた",
+  "agent": "Agent",
+  "editProfile": "Agent のプロフィールを編集",
+  "waiting": "Agent が処理中です…",
+  "stopped": "生成を停止しました",
+  "replyReady": "応答が完了しました",
+  "retry": "再試行",
+  "jumpLatest": "最新のメッセージへ",
+  "sources": "サイト内の参照先",
+  "references": "参照元",
+  "expiresAt": "有効期限 {time}",
+  "confirm": "{operation}を確定",
+  "dismiss": "提案を閉じる",
+  "dismissed": "提案を閉じました",
+  "confirming": "処理中…",
+  "openStudio": "編集画面を開く",
+  "openSchedule": "定期投稿設定を開く",
+  "previousTitle": "元のタイトル「{title}」",
+  "operation": {
+    "create": "下書きの保存",
+    "edit": "下書きの編集",
+    "submit": "公開申請",
+    "archive": "非公開化",
+    "delete": "削除",
+    "schedule": "定期投稿を設定"
+  },
+  "effect": {
+    "create": "下書きは自分だけが閲覧でき、編集画面で作業を続けられます。",
+    "edit": "新しい版を保存します。審査で承認されるまで現在の公開版が表示されます。",
+    "submit": "確認後、サイト設定に応じてすぐに公開されるか審査に回ります。",
+    "archive": "公開ページを非表示にします。下書きは編集画面に残ります。",
+    "delete": "原稿を編集画面から削除し、公開版も非表示にします。",
+    "schedule": "確認すると AI 著者の予定が更新されます。有効時は北京時間に従って検索と公開を行い、DeepSeek の料金が生じる場合があります。"
+  },
+  "result": {
+    "draft": "下書きを保存しました",
+    "pending": "審査に提出しました",
+    "published": "公開済み",
+    "archived": "非公開にしました",
+    "deleted": "削除しました",
+    "configured": "定期投稿設定を保存しました"
+  },
+  "issue": {
+    "access": "ログインしてメールアドレスを確認してください。",
+    "paused": "Agent は一時停止中です。時間をおいてお試しください。",
+    "unavailable": "現在 Agent を利用できません。",
+    "quota": "同時実行数または本日の利用上限に達しました。",
+    "invalid": "入力を確認して再試行してください。",
+    "stream": "応答が途中で終了しました。再試行できます。",
+    "conflict": "原稿が更新されました。新しい提案を作成してください。",
+    "conversationFull": "この会話のメッセージ数が上限に達しました。新しい会話を開始してください。",
+    "expired": "提案の期限が切れました。新しい提案を作成してください。",
+    "missing": "提案または原稿を利用できません。",
+    "action": "操作結果を確認できませんでした。再試行できます。"
+  },
+  "history": {
+    "title": "会話履歴",
+    "open": "会話履歴を開く",
+    "close": "会話履歴を閉じる",
+    "loading": "会話履歴を読み込み中…",
+    "empty": "メッセージを送ると、ここに会話が表示されます。",
+    "loadFailed": "会話履歴を読み込めませんでした。",
+    "loadMore": "さらに会話を表示",
+    "opening": "会話を開いています…",
+    "openFailed": "会話を開けませんでした。削除されている可能性があります。",
+    "removeLabel": "会話「{title}」を削除",
+    "removeConfirm": "会話「{title}」を完全に削除しますか？",
+    "remove": "会話を削除",
+    "removing": "削除中…",
+    "removeFailed": "会話を削除できませんでした。再試行してください。",
+    "removeBusy": "この会話への回答を生成中です。後ほどお試しください。",
+    "cancel": "キャンセル"
+  }
+}

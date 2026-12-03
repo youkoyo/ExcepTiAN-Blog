@@ -1,0 +1,161 @@
+"""Test schedule, author profile, review independence, and one post per day."""
+
+import json
+from datetime import datetime, timedelta
+from unittest.mock import patch
+from zoneinfo import ZoneInfo
+
+import pytest
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.test import APIClient
+from test_site_workflow import client_for, draft, moderate, submit
+
+from assistant.editorial import configure_identity, run_due
+from assistant.editorial_provider import recent_sources
+from assistant.models import EditorialRun
+from assistant.tools import run_tool, tool_schema
+
+NOW = datetime(2026, 12, 2, 9, tzinfo=ZoneInfo("Asia/Shanghai"))
+
+
+@pytest.mark.django_db
+def test_publish_daily_as_the_dedicated_author(settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path
+    desk = configure_identity()
+    assert not desk.author.has_usable_password()
+    assert desk.author.profile.avatar_id
+    assert not run_due(NOW)
+    desk.enabled = True
+    desk.persona = "用简洁的技术语言写作。"
+    desk.save()
+    with patch(
+        "assistant.editorial.generate_digest",
+        return_value={
+            "title": "AI 资讯日报",
+            "summary": "导语",
+            "markdown": "## 今天\n\n来自公开资料。",
+        },
+    ) as generate:
+        assert not run_due(NOW - timedelta(seconds=1))
+        assert run_due(NOW)
+        assert not run_due(NOW + timedelta(minutes=1))
+        generate.assert_called_once()
+        assert generate.call_args.kwargs["persona"].endswith(desk.persona)
+    run = EditorialRun.objects.get(day=NOW.date())
+    assert run.state == EditorialRun.State.PUBLISHED
+    assert run.publication.owner_id == desk.author_id
+    visitor = APIClient()
+    assert visitor.get(f"/api/v1/contents/{run.publication.slug}").status_code == 200
+    profile = visitor.get(f"/api/v1/authors/{desk.author.public_id}").json()
+    assert profile["display_name"] == desk.display_name
+    assert visitor.get(profile["avatar_url"]).status_code == 200
+
+
+@pytest.mark.django_db
+def test_digest_filter_separates_older_user_articles_before_pagination(make_account):
+    writer = client_for(make_account("archive-writer"))
+    editor = client_for(
+        make_account("archive-editor", is_staff=True, is_superuser=True)
+    )
+
+    def publish():
+        item = submit(writer, draft(writer, title="AI 简报与检索实践"))
+        assert moderate(editor, item, "approve").status_code == 302
+        return item["id"]
+
+    user_id = publish()
+    # 同名的较新文章只有绑定了已完成的定时记录，才算每日 AI 简报。
+    brief_id = publish()
+    EditorialRun.objects.create(
+        day=NOW.date(),
+        started_at=NOW,
+        state=EditorialRun.State.PUBLISHED,
+        publication_id=brief_id,
+    )
+    visitor = APIClient()
+    url = "/api/v1/contents"
+    params = {"type": "article", "page_size": 1, "q": "AI 简报"}
+    for source, expected_id in (("community", user_id), ("digest", brief_id)):
+        response = visitor.get(url, {**params, "source": source})
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["count"] == 1 and payload["next"] is None
+        assert payload["results"][0]["id"] == expected_id
+    assert visitor.get(url, params).json()["count"] == 2
+    assert visitor.get(url, {**params, "source": "unexpected"}).status_code == 400
+
+
+def test_news_sources_need_recent_public_timestamps_and_distinct_safe_urls():
+    recent = {
+        "url": "https://example.test/ai#story",
+        "title": "AI 新闻",
+        "snippet": "发布记录",
+        "date": (NOW - timedelta(hours=1)).isoformat(),
+    }
+    rows = [
+        recent,
+        {**recent, "url": "https://example.test/ai"},
+        {**recent, "date": None},
+        {**recent, "url": "https://user@example.test/private"},
+        {**recent, "date": (NOW - timedelta(days=2)).isoformat()},
+    ]
+    assert [row["url"] for row in recent_sources({"results": rows}, NOW)] == [
+        "https://example.test/ai"
+    ]
+
+
+@pytest.mark.django_db
+def test_chat_editorial_requires_confirmation_and_live_permissions(
+    settings, tmp_path, make_account
+):
+    settings.MEDIA_ROOT = tmp_path
+    desk = configure_identity()
+    manager = make_account("desk-chat-admin", is_staff=True, is_superuser=True)
+    reader = make_account("desk-chat-reader")
+    tool = "propose_editorial_schedule"
+    changes = json.dumps(
+        {
+            "daily_at": "08:30",
+            "enabled": True,
+            "item_limit": 5,
+            "instructions": "整理开源项目进展",
+        }
+    )
+    assert tool not in {item["function"]["name"] for item in tool_schema()}
+    assert tool in {
+        item["function"]["name"] for item in tool_schema(include_editorial=True)
+    }
+    with pytest.raises(PermissionDenied):
+        run_tool(reader.pk, False, tool, changes)
+
+    _, event, proposal = run_tool(manager.pk, False, tool, changes)
+    assert event == "action_proposal"
+    assert "08:30" in proposal["preview"] and "Asia/Shanghai" in proposal["preview"]
+    desk.refresh_from_db()
+    assert not desk.enabled
+
+    author, stranger = APIClient(), APIClient()
+    author.force_login(manager)
+    stranger.force_login(reader)
+    endpoint = f"/api/v1/assistant/actions/{proposal['id']}/confirm"
+    assert stranger.post(endpoint).status_code == 404
+    response = author.post(endpoint)
+    assert response.status_code == 200
+    assert response.json()["status"] == "configured"
+    assert author.post(endpoint).json() == response.json()
+    desk.refresh_from_db()
+    assert desk.enabled and desk.daily_at.strftime("%H:%M") == "08:30"
+    assert desk.instructions == "整理开源项目进展" and desk.item_limit == 5
+
+    _, _, stale = run_tool(manager.pk, False, tool, '{"enabled":false}')
+    desk.save(update_fields=["updated_at"])
+    assert (
+        author.post(f"/api/v1/assistant/actions/{stale['id']}/confirm").status_code
+        == 409
+    )
+    manager.is_staff = False
+    manager.save(update_fields=["is_staff"])
+    assert (
+        author.post(f"/api/v1/assistant/actions/{stale['id']}/confirm").status_code
+        == 403
+    )

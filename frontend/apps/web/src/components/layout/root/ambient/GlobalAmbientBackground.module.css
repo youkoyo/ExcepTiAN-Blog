@@ -1,0 +1,103 @@
+/* The reading corridor dims the stars while leaving a little motion behind the content. */
+.ambient {
+  --ambient-x: 0;
+  --ambient-y: 0;
+  --ambient-strength: 0.72;
+  --ambient-center: 0.22;
+  --ambient-sky: rgb(24 42 60 / 51%);
+  --ambient-zenith: rgb(55 77 107 / 25%);
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ambient[data-ambient-view='home'] {
+  --ambient-strength: 1;
+  --ambient-center: 0.33;
+  --ambient-zenith: rgb(65 91 124 / 36%);
+}
+
+.ambient[data-ambient-view='quiet'] {
+  --ambient-strength: 0.43;
+  --ambient-center: 0.15;
+}
+
+.edge {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  opacity: var(--ambient-strength);
+  mask-image: linear-gradient(
+    90deg,
+    #000 0%,
+    rgb(0 0 0 / 82%) 19%,
+    rgb(0 0 0 / var(--ambient-center)) 40% 60%,
+    rgb(0 0 0 / 82%) 81%,
+    #000 100%
+  );
+}
+
+:global(html[data-theme='dark']) .edge {
+  visibility: visible;
+}
+
+/* A dim sky is visible immediately while the browser loads the optional canvas. */
+.sky {
+  position: absolute;
+  inset: -12px;
+  background:
+    radial-gradient(
+      ellipse 52% 53% at 51% 5%,
+      var(--ambient-zenith),
+      transparent
+    ),
+    radial-gradient(ellipse at 11% 26%, var(--ambient-sky), transparent 52%),
+    radial-gradient(ellipse at 89% 29%, var(--ambient-sky), transparent 52%);
+}
+
+.stardust {
+  position: absolute;
+  inset: -12px;
+  display: block;
+  width: calc(100% + 24px);
+  height: calc(100% + 24px);
+}
+
+.sky,
+.stardust {
+  transform: translate3d(
+    calc(var(--ambient-x) * 4px),
+    calc(var(--ambient-y) * 4px),
+    0
+  );
+}
+
+:global(
+    #root[data-reading-mode='true']:is(
+        [data-focus-reading='true'],
+        [data-immersive-reading='true']
+      )
+  )
+  .ambient {
+  --ambient-strength: 0.34;
+}
+
+@media (width < 48rem) {
+  .ambient[data-ambient-view='home'] {
+    --ambient-strength: 0.88;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient :is(.sky, .stardust) {
+    transform: none;
+  }
+}
+
+@media print {
+  .ambient {
+    display: none;
+  }
+}

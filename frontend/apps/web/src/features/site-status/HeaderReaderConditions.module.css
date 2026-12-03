@@ -1,0 +1,71 @@
+/* Let weather read as header metadata, with only the emoji using a small accent. */
+.status {
+  display: grid;
+  min-inline-size: 0;
+  row-gap: 0.2rem;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.weather {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-inline-size: 0;
+  gap: 0.32rem;
+  font-size: 0.875rem;
+  color: color-mix(in srgb, var(--color-base-content) 87%, transparent);
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+.weather:hover,
+.weather:focus-visible {
+  color: var(--color-base-content);
+}
+
+.weather:focus-visible {
+  outline: 1px solid var(--color-accent);
+  outline-offset: 0.2rem;
+}
+
+.icon,
+.temperature {
+  flex: none;
+}
+
+.temperature {
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.clock,
+.unavailable {
+  font-size: 0.78rem;
+  color: color-mix(in srgb, var(--color-base-content) 65%, transparent);
+}
+
+@media (min-width: 64rem) {
+  .status {
+    display: flex;
+    align-items: center;
+    column-gap: 0.65rem;
+  }
+
+  .icon {
+    display: grid;
+    place-items: center;
+    inline-size: 1.65rem;
+    block-size: 1.65rem;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--color-base-content) 5%, transparent);
+  }
+
+  .clock {
+    flex: none;
+    border-inline-start: 1px solid
+      color-mix(in srgb, var(--color-base-content) 14%, transparent);
+    padding-inline-start: 0.65rem;
+  }
+}

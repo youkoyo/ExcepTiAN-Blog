@@ -1,0 +1,34 @@
+.header--grid {
+  grid-template-areas: 'left center right';
+}
+
+.header--grid__logo {
+  grid-area: center;
+}
+
+.header--grid__account {
+  grid-area: right;
+}
+
+/* Reserve the center logo's space while keeping weather anchored to the avatar. */
+.header--grid__reader-conditions {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: calc(50% + 2.125rem);
+  inline-size: max-content;
+  max-inline-size: min(12rem, max(4.5rem, calc(50vw - 6.3rem)));
+  transform: translateY(-50%);
+  text-shadow:
+    0 1px 3px var(--color-root-bg),
+    0 0 7px var(--color-root-bg);
+}
+
+@media (width >= 1024px) {
+  .header--grid__logo {
+    grid-area: left;
+  }
+
+  .header--grid__reader-conditions {
+    max-inline-size: 15rem;
+  }
+}

@@ -1,0 +1,61 @@
+{% load l10n unfold %}
+{# Unfold inserts this before its native search, filters, and paginated usage table. #}
+<section class="flex flex-col gap-3 mb-4" aria-label="小管家运行与用量概览">
+    {% component "unfold/components/card.html" with title="小管家运行状态" title_icon="smart_toy" size="md" %}
+        <div class="flex flex-col gap-3">
+            <p class="flex flex-wrap items-center gap-2">
+                <strong id="assistant-runtime-state" class="font-semibold text-important">
+                    {% if not control.enabled %}已暂停{% elif mode %}运行中{% else %}服务未配置{% endif %}
+                </strong>
+                <span class="text-subtle">
+                    {% if mode == 'deepseek' %}DeepSeek 模式{% elif mode == 'demo' %}本地演示模式{% else %}当前环境无可用模型模式{% endif %}
+                </span>
+            </p>
+            {% if can_toggle %}
+            <form method="post" action="{{ control_url }}" class="flex flex-col gap-2 items-start">
+                {% csrf_token %}
+                <input type="hidden" name="version" value="{{ control.version }}">
+                {% if control.enabled %}
+                <details>
+                    <summary data-cursor-intent="warning" class="cursor-pointer py-2 font-medium">暂停小管家</summary>
+                    <p class="mb-2 text-subtle">暂停后会拒绝新对话和待确认操作，已开始的对话可以结束。</p>
+                    <button type="submit" name="enabled" value="0" data-cursor-intent="warning" class="rounded-default border border-base-400 px-4 py-2 hover:bg-base-100 dark:hover:bg-base-800">确认暂停</button>
+                </details>
+                {% else %}
+                <button type="submit" name="enabled" value="1" data-cursor-intent="positive" class="rounded-default border border-base-400 px-4 py-2 hover:bg-base-100 dark:hover:bg-base-800">恢复小管家</button>
+                {% endif %}
+            </form>
+            {% endif %}
+        </div>
+    {% endcomponent %}
+
+    <div class="flex flex-wrap gap-3">
+        {% component "unfold/components/card.html" with title="今日全站额度" size="md" class="min-w-0" %}
+            <p class="text-xl font-semibold tabular-nums text-important" id="assistant-today-tokens">{{ today_tokens }} / {{ site_budget }} Token</p>
+            {% if site_budget > 0 %}
+                <progress aria-label="今日全站额度使用进度" class="mt-2 block w-full" value="{{ today_tokens|unlocalize }}" max="{{ site_budget|unlocalize }}"></progress>
+            {% endif %}
+            <p class="mt-1 text-subtle">单账号每日额度 {{ account_budget }} Token</p>
+        {% endcomponent %}
+        {% component "unfold/components/card.html" with title="当前筛选结果" size="md" class="min-w-0" %}
+            <p class="text-xl font-semibold tabular-nums text-important" id="assistant-filtered-tokens">{{ filtered_tokens }} Token</p>
+            <p class="mt-1 text-subtle">{{ cl.result_count }} 次调用</p>
+        {% endcomponent %}
+    </div>
+    {% component "unfold/components/card.html" with title="近 7 天全站用量" size="md" %}
+        <figure>
+            <figcaption class="mb-3 text-subtle">每日计入额度的 Token 数，含今天</figcaption>
+            <dl class="flex flex-col gap-2">
+                {% for day, tokens in daily_usage %}
+                    <div class="flex items-center gap-3">
+                        <dt class="w-16 shrink-0 text-subtle"><time datetime="{{ day|date:'Y-m-d' }}">{{ day|date:"m-d" }}</time></dt>
+                        <dd class="min-w-0 grow">
+                            {% include "admin/charts/bar.html" with value=tokens maximum=daily_usage_scale only %}
+                        </dd>
+                    </div>
+                {% endfor %}
+            </dl>
+        </figure>
+    {% endcomponent %}
+    <p class="text-subtle">用量按站点时区统计。已结算的记录使用上游回传的 Token，用量未知时保留预留额度。</p>
+</section>

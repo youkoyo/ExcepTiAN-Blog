@@ -1,0 +1,12 @@
+{
+  "page_title": "项目",
+  "demo_link": "在线演示",
+  "source_link": "查看源码",
+  "recording": {
+    "title": "Agent 工作流演示",
+    "mode": "演示模式 · 示例数据",
+    "summary": "从站内检索到给出原文引用，再到预览草稿。用户确认后，草稿才会写入，可以在创作工作台查看保存结果。",
+    "open_agent": "前往 Agent",
+    "open_recording": "直接打开录屏"
+  }
+}

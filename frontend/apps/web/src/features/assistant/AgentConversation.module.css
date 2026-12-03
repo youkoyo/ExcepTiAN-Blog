@@ -1,0 +1,447 @@
+/* Use one reading column for the header, messages and composer in both Shiro themes. */
+.workspace {
+  --agent-line: color-mix(in srgb, var(--color-base-content) 10%, transparent);
+  --agent-quiet: color-mix(
+    in srgb,
+    var(--color-base-content) 4%,
+    var(--color-base-100)
+  );
+  --agent-reading-width: 50rem;
+  display: flex;
+  height: calc(100dvh - var(--agent-top) - 0.75rem);
+  min-height: 0;
+  min-width: 0;
+  gap: clamp(1.35rem, 2.6vw, 2rem);
+}
+
+.conversationColumn {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.toolbar,
+.transcriptContent,
+.composerDock {
+  width: min(100%, var(--agent-reading-width));
+  margin-inline: auto;
+}
+
+.toolbar {
+  display: flex;
+  flex-shrink: 0;
+  min-height: 3.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-block-end: 0.625rem;
+  border-block-end: 1px solid var(--agent-line);
+}
+
+.toolbarIcon {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 50%;
+  color: color-mix(in srgb, var(--color-base-content) 68%, transparent);
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.toolbarIcon:hover {
+  background: var(--agent-quiet);
+  color: var(--color-base-content);
+}
+
+.transcriptFrame {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+.transcriptViewport {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  overflow-anchor: none;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable both-edges;
+  scrollbar-width: thin;
+}
+
+.transcriptContent {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: clamp(1.2rem, 3vw, 1.9rem) 0.1rem 2.25rem;
+}
+
+.transcriptContent[data-empty] {
+  justify-content: center;
+}
+
+.emptyState {
+  width: 100%;
+  max-width: 42rem;
+  margin-inline: auto;
+  padding-block: 0.75rem 1.75rem;
+}
+
+.emptyTitle {
+  font-size: clamp(1.85rem, 4vw, 2.5rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+}
+
+.capabilityGrid {
+  display: flex;
+  flex-direction: column;
+  margin-block-start: 1.2rem;
+  overflow: hidden;
+  border: 1px solid var(--agent-line);
+  border-radius: 1rem;
+  padding: 0;
+}
+
+.capabilityGrid > li + li {
+  border-block-start: 1px solid var(--agent-line);
+}
+
+.capabilityIcon,
+.replyMark {
+  display: inline-grid;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid var(--agent-line);
+  border-radius: 50%;
+  background: var(--agent-quiet);
+  color: color-mix(in srgb, var(--color-base-content) 70%, transparent);
+}
+
+.replyMark {
+  width: var(--reply-avatar-size);
+  height: var(--reply-avatar-size);
+  background: color-mix(in srgb, var(--color-accent) 8%, var(--color-base-100));
+  color: var(--color-accent);
+}
+
+.starterPrompt,
+.sourceCard {
+  width: 100%;
+  min-width: 0;
+  border-radius: 0.875rem;
+  color: inherit;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.starterPrompt {
+  display: flex;
+  height: 100%;
+  min-height: 3.5rem;
+  align-items: flex-start;
+  gap: 0.7rem;
+  border-radius: 0;
+  padding: 0.65rem 0.85rem;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  text-align: start;
+}
+
+.sourceCard {
+  display: block;
+  height: 100%;
+  padding: 0.75rem;
+  font-size: 0.875rem;
+  border: 1px solid var(--agent-line);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .starterPrompt:hover,
+  .sourceCard:hover {
+    background: var(--agent-quiet);
+  }
+}
+
+.starterPrompt:active {
+  background: var(--agent-quiet);
+  transform: scale(0.98);
+}
+
+.turnList {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.65rem;
+  padding: 0;
+}
+
+.turnList > li + li {
+  padding-block-start: 1.55rem;
+  border-block-start: 1px solid var(--agent-line);
+}
+
+.userMessage {
+  width: fit-content;
+  max-width: min(88%, 36rem);
+  margin-inline-start: auto;
+  padding: 0.7rem 1rem;
+  border-radius: 1.25rem;
+  background: var(--agent-quiet);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.assistantReply {
+  /* The uploaded avatar and the default mark occupy the same message lane. */
+  --reply-avatar-size: 2.75rem;
+  display: grid;
+  grid-template-columns: var(--reply-avatar-size) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(0.55rem, 1.4vw, 0.875rem);
+}
+
+.replyName {
+  display: flex;
+  min-height: var(--reply-avatar-size);
+  align-items: center;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* Use Shiro's prose padding, headings and dark palette for cleaned HTML. */
+.markdown,
+.plainAnswer {
+  min-width: 0;
+  color: color-mix(
+    in srgb,
+    var(--color-base-content) 86%,
+    var(--color-base-100)
+  );
+  font-size: 1.075rem;
+  line-height: 1.78;
+  overflow-wrap: anywhere;
+}
+
+.plainAnswer {
+  white-space: pre-wrap;
+}
+
+.markdown > :first-child {
+  margin-block-start: 0;
+}
+.markdown > :last-child {
+  margin-block-end: 0;
+}
+
+.markdown pre,
+.markdown table {
+  max-width: 100%;
+  overflow: auto;
+}
+
+.markdown pre {
+  overflow-wrap: normal;
+  border: 1px solid var(--agent-line);
+  border-radius: 0.75rem;
+  background: var(--agent-quiet);
+  color: inherit;
+}
+
+.markdown pre code {
+  color: inherit;
+  white-space: inherit;
+}
+
+.markdown table {
+  display: block;
+}
+
+.markdown a {
+  text-underline-offset: 0.15em;
+  word-break: normal;
+}
+
+.jumpLatest {
+  position: absolute;
+  bottom: 0.5rem;
+  left: 50%;
+  display: flex;
+  min-height: 2.5rem;
+  align-items: center;
+  gap: 0.375rem;
+  transform: translateX(-50%);
+  padding: 0 0.875rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-base-100);
+  box-shadow: 0 2px 8px
+    color-mix(in srgb, var(--color-base-content) 8%, transparent);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.retryAction {
+  border-radius: 0.375rem;
+  padding: 0.375rem 0.625rem;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.composerDock {
+  flex: none;
+  margin-block-start: 0.5rem;
+  padding-block-end: max(0.375rem, env(safe-area-inset-bottom));
+}
+
+.composerSurface {
+  border: 1px solid var(--agent-line);
+  border-radius: 1.25rem;
+  background: var(--color-base-100);
+  box-shadow:
+    0 3px 7px color-mix(in srgb, var(--color-base-content) 3%, transparent),
+    0 10px 22px -14px
+      color-mix(in srgb, var(--color-base-content) 18%, transparent);
+  transition: border-color 140ms ease;
+}
+
+.composerSurface:focus-within {
+  border-color: color-mix(in srgb, var(--color-accent) 34%, var(--agent-line));
+}
+
+.composerInput {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 3rem;
+  max-height: min(9rem, 24dvh);
+  field-sizing: content;
+  padding: 0.8rem 1rem 0.5rem;
+  overflow-y: auto;
+  resize: none;
+  outline: none;
+  background: transparent;
+  /* At least 16px avoids automatic keyboard zoom on narrow iOS viewports. */
+  font-size: max(16px, 1.075rem);
+  line-height: 1.5;
+}
+
+.composerTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.5rem 0.875rem;
+  padding: 0.25rem 0.875rem 0.625rem 1rem;
+}
+
+.composerInput::placeholder {
+  color: color-mix(in srgb, var(--color-base-content) 55%, transparent);
+}
+
+.composerAction,
+.dismissAction {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 50%;
+  transition:
+    opacity 120ms ease,
+    transform 120ms ease;
+}
+
+.composerAction {
+  width: 2.5rem;
+  height: 2.5rem;
+  background: color-mix(
+    in srgb,
+    var(--color-accent) 15%,
+    var(--color-base-content)
+  );
+  color: var(--color-base-100);
+}
+
+.stopAction {
+  border: 1px solid var(--color-border);
+  background: color-mix(
+    in srgb,
+    var(--color-base-content) 6%,
+    var(--color-base-100)
+  );
+  color: var(--color-base-content);
+}
+
+.dismissAction {
+  width: 2rem;
+  height: 2rem;
+  color: color-mix(in srgb, var(--color-base-content) 65%, transparent);
+}
+
+.dismissAction:hover:enabled {
+  background: color-mix(
+    in srgb,
+    var(--color-base-content) 6%,
+    var(--color-base-100)
+  );
+}
+
+.composerAction:active:enabled {
+  transform: scale(0.96);
+}
+
+.composerAction:disabled {
+  background: var(--agent-quiet);
+  color: color-mix(in srgb, var(--color-base-content) 47%, transparent);
+  opacity: 1;
+}
+
+:is(.dismissAction, .retryAction):disabled {
+  opacity: 0.4;
+}
+
+:is(
+  .transcriptViewport,
+  .toolbarIcon,
+  .jumpLatest,
+  .starterPrompt,
+  .sourceCard,
+  .retryAction,
+  .composerAction,
+  .dismissAction
+):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+:is(.transcriptViewport, .starterPrompt):focus-visible {
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(
+    .toolbarIcon,
+    .starterPrompt,
+    .sourceCard,
+    .composerSurface,
+    .composerAction,
+    .dismissAction
+  ) {
+    transition: none;
+  }
+  :is(.starterPrompt, .composerAction):active {
+    transform: none;
+  }
+}

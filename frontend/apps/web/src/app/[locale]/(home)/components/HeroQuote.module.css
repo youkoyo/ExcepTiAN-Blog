@@ -1,0 +1,117 @@
+/* 隐藏的原句与动画文本共用同一个格子，切换时用同样的空间。 */
+.row {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr) 1.75rem;
+  align-items: center;
+  gap: 0.25rem;
+  width: min(100%, 42rem);
+}
+
+.quote {
+  grid-column: 2;
+  display: grid;
+  align-items: center;
+  min-width: 0;
+  font-size: clamp(1rem, 0.94rem + 0.32vw, 1.2rem);
+  line-height: 1.55;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.measure,
+.line {
+  grid-area: 1 / 1;
+}
+
+.measure {
+  visibility: hidden;
+  user-select: none;
+}
+
+.control {
+  grid-column: 3;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  opacity: 0.68;
+  transition:
+    background-color 160ms ease,
+    opacity 160ms ease;
+}
+
+.control:hover,
+.control:focus-visible {
+  background-color: color-mix(in srgb, currentColor 9%, transparent);
+  opacity: 1;
+}
+
+.control:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+}
+
+/* 让字符仍按正常段落换行，消散时才给字形短暂的相对位移。 */
+.glyph {
+  position: relative;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .line[data-phase='type'] .glyph {
+    animation: show-glyph 1ms steps(1, end) var(--type-delay) both;
+  }
+
+  .line[data-phase='type'] .glyph::after {
+    position: absolute;
+    inset-block-start: 0.15em;
+    inset-inline-end: -1px;
+    width: 1px;
+    height: 0.95em;
+    background-color: currentColor;
+    content: '';
+    animation: typing-caret var(--type-step) steps(1, end) var(--type-delay)
+      both;
+  }
+
+  .line[data-phase='dissolve'] .glyph {
+    animation: dissolve-glyph 300ms cubic-bezier(0.23, 1, 0.32, 1)
+      var(--dissolve-delay) both;
+  }
+}
+
+@keyframes show-glyph {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes typing-caret {
+  0% {
+    opacity: 0;
+  }
+  2% {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes dissolve-glyph {
+  from {
+    inset-inline-start: 0;
+    inset-block-start: 0;
+    filter: blur(0);
+    opacity: 1;
+  }
+  to {
+    inset-inline-start: var(--drift-inline);
+    inset-block-start: var(--drift-block);
+    filter: blur(1.8px);
+    opacity: 0;
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "page_title": "プロジェクト",
+  "demo_link": "デモを見る",
+  "source_link": "ソースコード",
+  "recording": {
+    "title": "Agent のワークフローデモ",
+    "mode": "デモモード · サンプルデータ",
+    "summary": "Agent がサイト内を検索し、出典と下書きのプレビューを表示します。ユーザーが確定すると、保存された下書きを執筆画面で確認できます。",
+    "open_agent": "Agent を開く",
+    "open_recording": "録画を直接開く"
+  }
+}

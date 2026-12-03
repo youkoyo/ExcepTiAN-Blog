@@ -1,0 +1,36 @@
+{% extends "admin/change_form.html" %}
+{# State changes use their own CSRF-protected form and shared domain service. #}
+{% block content %}
+{{ block.super }}
+{% if moderation_actions %}
+<section class="mt-6 max-w-2xl rounded border border-base-200 p-5 dark:border-base-700">
+    <h2 class="mb-3 font-semibold">审核操作</h2>
+    <form method="post" action="{{ moderation_url }}" class="flex flex-col gap-3">
+        {% csrf_token %}
+        <input type="hidden" name="version" value="{{ moderation_version }}">
+        {% if allows_review_note %}
+        <label for="review-note">审核说明（退回时必填）</label>
+        <textarea id="review-note" name="note" maxlength="500" rows="3" class="rounded border border-base-300 p-2"></textarea>
+        {% endif %}
+        <div class="flex flex-wrap gap-2">
+            {% for value, label in moderation_actions %}
+            {# Use the action code so the cursor does not depend on translated labels. #}
+            {% if value == 'moderator_archive' or value == 'hidden' %}
+            <details class="w-full">
+                <summary data-cursor-intent="warning" class="cursor-pointer py-2 font-medium">{{ label }}</summary>
+                {% if value == 'moderator_archive' %}
+                <p class="mb-2">确认下架「{{ original.published.title }}」？下架后访客无法访问此内容，工作稿仍保留。</p>
+                {% else %}
+                <p class="mb-2">确认隐藏评论 #{{ original.pk }}？访客将无法看到这条评论。</p>
+                {% endif %}
+                <button type="submit" name="action" value="{{ value }}" data-cursor-intent="warning" class="rounded border border-base-400 px-4 py-2 hover:bg-base-100 dark:hover:bg-base-800">{% if value == 'hidden' %}确认隐藏{% else %}确认下架{% endif %}</button>
+            </details>
+            {% else %}
+            <button type="submit" name="action" value="{{ value }}" data-cursor-intent="{% if value == 'approve' or value == 'approved' %}positive{% else %}warning{% endif %}" class="rounded border border-base-400 px-4 py-2 hover:bg-base-100 dark:hover:bg-base-800">{{ label }}</button>
+            {% endif %}
+            {% endfor %}
+        </div>
+    </form>
+</section>
+{% endif %}
+{% endblock %}

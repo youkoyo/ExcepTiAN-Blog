@@ -1,0 +1,78 @@
+# Keep routine checks reproducible with the version-controlled dependency locks.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - run: corepack pnpm install --frozen-lockfile --ignore-scripts
+      - run: corepack pnpm --filter @shiro/web exec eslint src
+      - run: corepack pnpm --filter @shiro/web exec prettier --check "src/**/*.{ts,tsx,css}"
+      - run: corepack pnpm --filter @shiro/web run build
+      - run: corepack pnpm --filter @shiro/web exec vitest run
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          working-directory: backend
+          enable-cache: true
+      - run: uv run --locked python manage.py spectacular --format openapi-json --file ../openapi-ci.json --validate --fail-on-warn
+        env:
+          DJANGO_DEBUG: "1"
+        working-directory: backend
+
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DJANGO_DEBUG: "1"
+      BLOG_TEST_DATABASE: "1"
+      POSTGRES_DB: personal_blog
+      POSTGRES_USER: personal_blog
+      POSTGRES_PASSWORD: ci-blog-password
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: "54329"
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: personal_blog
+          POSTGRES_USER: personal_blog
+          POSTGRES_PASSWORD: ci-blog-password
+        ports:
+          - "54329:5432"
+        options: >-
+          --health-cmd "pg_isready -U personal_blog -d personal_blog"
+          --health-interval 3s --health-timeout 3s --health-retries 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          working-directory: backend
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run --locked ruff check . ../scripts/check-source-lines.py
+      - run: uv run --locked ruff format --check . ../scripts/check-source-lines.py
+      - run: uv run --locked python ../scripts/check-source-lines.py
+      - run: uv run --locked python manage.py check
+      - run: uv run --locked python manage.py makemigrations --check --dry-run
+      - run: uv run --locked pytest -q

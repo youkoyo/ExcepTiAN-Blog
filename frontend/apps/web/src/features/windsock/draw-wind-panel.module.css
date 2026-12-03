@@ -1,0 +1,119 @@
+/* The trace lives in its own clipped surface. Page scroll keeps its normal touch behavior around it. */
+.pad {
+  position: relative;
+  display: grid;
+  min-height: clamp(13rem, 42vw, 19rem);
+  place-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid var(--color-border);
+  border-radius: 0.875rem;
+  background:
+    radial-gradient(
+      ellipse at 3% 90%,
+      color-mix(in srgb, var(--color-accent) 12%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse at 95% 8%,
+      color-mix(in srgb, var(--color-accent) 8%, transparent),
+      transparent 62%
+    ),
+    color-mix(in srgb, var(--color-base-100) 88%, transparent);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+
+.pad::before {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(currentColor 0.7px, transparent 0.7px);
+  background-size: 15px 15px;
+  mask-image: radial-gradient(ellipse at center, transparent 10%, black 100%);
+  opacity: 0.1;
+  pointer-events: none;
+  content: '';
+}
+
+.layer {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+}
+
+.particle {
+  position: absolute;
+  top: var(--particle-y);
+  left: var(--particle-x);
+  width: var(--particle-size);
+  height: calc(var(--particle-size) * 0.58);
+  border-radius: 78% 10% 78% 10%;
+  background: linear-gradient(160deg, #a8a35d 15%, #526d42 75%);
+  transform: translate(-50%, -50%) rotate(var(--particle-angle));
+  animation: drift var(--particle-life) cubic-bezier(0.18, 0.68, 0.3, 1) both;
+}
+
+.particle:nth-child(3n) {
+  background: linear-gradient(160deg, #cfb878, #8d774e);
+}
+
+:global([data-theme='dark']) .particle,
+:global(.dark) .particle {
+  height: var(--particle-size);
+  border-radius: 0;
+  background: linear-gradient(135deg, #fcf6df 30%, #8ec6fb 80%);
+  clip-path: polygon(
+    50% 0,
+    61% 38%,
+    100% 50%,
+    61% 62%,
+    50% 100%,
+    39% 62%,
+    0 50%,
+    39% 38%
+  );
+}
+
+@keyframes drift {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(var(--particle-angle)) scale(0.8);
+  }
+
+  13% {
+    opacity: 0.91;
+  }
+
+  50% {
+    opacity: 0.75;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(
+        calc(-50% + var(--drift-x)),
+        calc(-50% + var(--drift-y))
+      )
+      rotate(calc(var(--particle-angle) + 50deg)) scale(0.56);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Keep the result visible briefly without translating, turning or scaling it. */
+  .particle {
+    animation: fade 900ms ease-out both;
+  }
+}
+
+@keyframes fade {
+  0%,
+  60% {
+    opacity: 0.78;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}

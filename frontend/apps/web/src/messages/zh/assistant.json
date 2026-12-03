@@ -1,0 +1,156 @@
+{
+  "title": "Agent",
+  "temporary": "对话仅保留在当前页面",
+  "newChat": "新对话",
+  "copyReply": "复制回复",
+  "replyCopied": "已复制回复",
+  "replyCopyFailed": "暂时无法复制回复",
+  "process": {
+    "elapsed": "{seconds} 秒",
+    "title": "处理过程",
+    "thinkingToggle": "深度思考",
+    "thinkingHint": "仅本轮启用 DeepSeek 思考模式，可能增加等待时间和用量。",
+    "reasoning": "DeepSeek 思考过程",
+    "steps": {
+      "count": "正在统计已公开的文章…",
+      "clock": "正在读取当前日期和时间…",
+      "weather": "正在查询所在地天气…",
+      "model": "正在请求 DeepSeek…",
+      "search": "正在搜索站内内容…",
+      "readPublic": "正在读取文章的公开版本…",
+      "readPrivate": "正在读取已授权的本人稿件…",
+      "recommend": "正在查找阅读推荐…",
+      "fetch": "正在读取外部网页…",
+      "webSearch": "正在联网搜索并核对来源…",
+      "proposal": "正在准备操作提议…",
+      "answer": "正在生成回复…"
+    }
+  },
+  "usage": {
+    "title": "今日用量",
+    "shortTitle": "用量",
+    "close": "关闭用量",
+    "loading": "正在加载用量…",
+    "loadFailed": "暂时无法读取用量。",
+    "limit": "每日额度 {count, number} Token",
+    "used": "已用 Token",
+    "remaining": "剩余 Token",
+    "reservation": "进行中的请求暂占 {count, number} Token，已计入用量。",
+    "requestMinimum": "新请求需要至少 {count, number} Token 可用额度。",
+    "estimate": "今日费用估算（人民币）",
+    "noEstimate": "暂无法估算",
+    "estimateHint": "模型用量按 DeepSeek 的闲时和高峰费率估算，已知的网页抓取费也计入。",
+    "unpriced": "另有 {count, number} 次请求缺少计价数据，仅计入已知费用。"
+  },
+  "signInRequired": "登录并验证邮箱后即可与 Agent 对话。",
+  "composerPlaceholder": "输入消息…",
+  "composerLabel": "发给 Agent 的消息",
+  "privateLabel": "本轮可读取我的稿件",
+  "privateHint": "开启后，完成本轮请求所需的稿件片段可能会发送给 DeepSeek。",
+  "send": "发送",
+  "stop": "停止生成",
+  "emptyTitle": "这个 Agent 能做什么？",
+  "emptyDescription": "整理公开网页、搜索博客文章、推荐阅读和协助管理稿件。",
+  "capabilities": {
+    "instruction": "选择一项，将可编辑的示例填入输入框。",
+    "web": {
+      "title": "总结外部链接",
+      "detail": "贴入一条公开网页链接，整理成新闻要点或带来源的知识笔记。"
+    },
+    "search": {
+      "title": "搜索站内内容",
+      "detail": "查找已发布的文章和项目，直接打开原文。"
+    },
+    "recommend": {
+      "title": "获取阅读推荐",
+      "detail": "推荐适合你的站内文章，并说明理由。"
+    },
+    "draft": {
+      "title": "起草新文章",
+      "detail": "把一个想法写成可预览的草稿，确认后存入工作台。"
+    },
+    "manage": {
+      "title": "管理我的稿件",
+      "detail": "提出修改、投稿、下架或删除，确认后执行。"
+    }
+  },
+  "promptWeb": "请把这篇公开网页整理成新闻要点，并保留来源链接。网页链接： ",
+  "promptManage": "我想修改工作台里的一篇稿件。请先问我稿件编号和要改的内容，修改前让我确认。",
+  "promptSearch": "搜索站内关于 Django 的文章",
+  "promptDraft": "帮我写一篇 Django 学习笔记草稿",
+  "promptRecommend": "推荐几篇适合我的站内文章",
+  "transcriptLabel": "对话记录",
+  "you": "你",
+  "agent": "Agent",
+  "editProfile": "编辑 Agent 资料",
+  "waiting": "Agent 正在处理…",
+  "stopped": "已停止生成",
+  "replyReady": "回复已生成",
+  "retry": "重试",
+  "jumpLatest": "回到最新消息",
+  "sources": "站内引用",
+  "references": "参考来源",
+  "expiresAt": "{time} 到期",
+  "confirm": "确认{operation}",
+  "dismiss": "忽略提议",
+  "dismissed": "已忽略提议",
+  "confirming": "正在确认…",
+  "openStudio": "打开工作台",
+  "openSchedule": "打开定时设置",
+  "previousTitle": "原标题为「{title}」",
+  "operation": {
+    "create": "保存草稿",
+    "edit": "修改稿件",
+    "submit": "提交发布",
+    "archive": "下架稿件",
+    "delete": "删除稿件",
+    "schedule": "配置定时发帖"
+  },
+  "effect": {
+    "create": "草稿仅你可见，可在工作台继续编辑。",
+    "edit": "保存为新修订。已有公开版本会继续展示，直到新稿审核通过。",
+    "submit": "确认后，稿件会按站点设置直接发布或进入审核。",
+    "archive": "公开链接将暂时不可访问，草稿仍留在工作台。",
+    "delete": "稿件会从工作台移除，已有公开版本也会下架。",
+    "schedule": "确认后更新站内 AI 作者的计划。启用时，任务会按北京时间自动检索和公开发帖，可能产生 DeepSeek 费用。"
+  },
+  "result": {
+    "draft": "草稿已保存",
+    "pending": "已提交审核",
+    "published": "已发布",
+    "archived": "已下架",
+    "deleted": "已删除",
+    "configured": "定时发帖设置已保存"
+  },
+  "issue": {
+    "access": "请先登录并验证邮箱。",
+    "paused": "小管家已暂停，请稍后再试。",
+    "unavailable": "小管家暂时不可用，请稍后再试。",
+    "quota": "当前对话名额或今日额度已达上限，请稍后再试。",
+    "invalid": "请求内容无效，请检查输入后重试。",
+    "stream": "这条回复未能完整生成，可以重试。",
+    "conflict": "稿件有了新版本，请重新生成操作提议。",
+    "conversationFull": "这个对话已达到消息上限，请开始新对话。",
+    "expired": "提议已过期，请重新生成。",
+    "missing": "此提议或稿件已不可用。",
+    "action": "暂时无法确认操作结果，可以重试。"
+  },
+  "history": {
+    "title": "历史对话",
+    "open": "打开历史对话",
+    "close": "关闭历史对话",
+    "loading": "正在读取历史对话…",
+    "empty": "发送第一条消息后，对话会出现在这里。",
+    "loadFailed": "暂时无法读取历史对话。",
+    "loadMore": "查看更多对话",
+    "opening": "正在打开对话…",
+    "openFailed": "这段对话暂时无法打开，可能已被删除。",
+    "removeLabel": "删除对话 {title}",
+    "removeConfirm": "永久删除对话「{title}」？",
+    "remove": "删除对话",
+    "removing": "正在删除…",
+    "removeFailed": "暂时无法删除对话，请重试。",
+    "removeBusy": "这段对话仍在生成回复，请稍后删除。",
+    "cancel": "取消"
+  }
+}

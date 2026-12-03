@@ -1,0 +1,95 @@
+'use client'
+
+import { useTranslations } from 'next-intl'
+import type { ElementType } from 'react'
+import { useDeferredValue } from 'react'
+import { useInView } from 'react-intersection-observer'
+
+import { useIsMobile } from '~/atoms/hooks/viewport'
+import {
+  CircleProgress,
+  MaterialSymbolsProgressActivity,
+} from '~/components/icons/Progress'
+import { MotionButtonBase } from '~/components/ui/button'
+import { RootPortal } from '~/components/ui/portal'
+import { IconSmoothTransition } from '~/components/ui/transition'
+import { useReadPercent } from '~/hooks/shared/use-read-percent'
+import { clsxm } from '~/lib/helper'
+import { springScrollToTop } from '~/lib/scroller'
+import { useIsEoFWrappedElement } from '~/providers/shared/WrappedElementProvider'
+
+export const ReadIndicator: Component<{
+  as?: ElementType
+}> = ({ className, as }) => {
+  const t = useTranslations('common')
+  const readPercent = useReadPercent()
+  const As = as || 'span'
+
+  const { ref, inView } = useInView()
+
+  return (
+    <As
+      className={clsxm('text-zinc-800 dark:text-neutral-300', className)}
+      ref={ref}
+    >
+      <div className="flex items-center gap-2">
+        <IconSmoothTransition
+          solidIcon={<MaterialSymbolsProgressActivity />}
+          regularIcon={
+            <CircleProgress percent={readPercent} size={14} strokeWidth={2} />
+          }
+          currentState={readPercent !== 0 ? 'regular' : 'solid'}
+        />
+        {readPercent}%
+      </div>
+      <MotionButtonBase
+        onClick={springScrollToTop}
+        disabled={readPercent <= 10}
+        className={clsxm(
+          'mt-1 flex flex-nowrap items-center gap-2 rounded-sm text-base-content/70 transition-colors duration-150 hover:text-base-content focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none',
+          readPercent <= 10 && 'pointer-events-none opacity-0',
+        )}
+      >
+        <i className="i-mingcute-arrow-up-circle-line" aria-hidden="true" />
+        <span className="whitespace-nowrap">{t('back_to_top')}</span>
+      </MotionButtonBase>
+      {!inView && <ReadIndicatorVertical className="right-px" />}
+    </As>
+  )
+}
+
+const ReadIndicatorVertical: Component = ({ className }) => {
+  const readPercent = useDeferredValue(useReadPercent())
+  const isEOA = useIsEoFWrappedElement()
+
+  // TODO new API ScrollTimeline but safari not support
+  // const wrappedElement = useWrappedElement()
+  // const timeline = new ScrollTimeline({
+  //   source: wrappedElement,
+  //   axis: "block",
+  // });
+  return (
+    <RootPortal>
+      <div
+        className={clsxm(
+          'fixed inset-y-0 right-0 z-[99] w-px transition-opacity duration-200 ease-in-out',
+          isEOA ? 'opacity-0' : 'opacity-100',
+          className,
+        )}
+      >
+        <div
+          className="absolute top-0 w-full bg-accent/80 duration-75 ease-linear"
+          style={{
+            height: `${readPercent}%`,
+          }}
+        />
+      </div>
+    </RootPortal>
+  )
+}
+export const ReadIndicatorForMobile: Component = () => {
+  const isMobile = useIsMobile()
+  if (!isMobile) return null
+
+  return <ReadIndicatorVertical />
+}

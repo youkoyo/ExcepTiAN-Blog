@@ -1,0 +1,156 @@
+{
+  "title": "Agent",
+  "temporary": "This conversation stays on this page",
+  "newChat": "New chat",
+  "copyReply": "Copy reply",
+  "replyCopied": "Reply copied",
+  "replyCopyFailed": "Could not copy the reply",
+  "process": {
+    "elapsed": "{seconds}s",
+    "title": "Processing steps",
+    "thinkingToggle": "Deep thinking",
+    "thinkingHint": "Use DeepSeek thinking for this message. It can take longer and use more tokens.",
+    "reasoning": "DeepSeek reasoning",
+    "steps": {
+      "count": "Counting published articles…",
+      "clock": "Checking the current date and time…",
+      "weather": "Checking the local weather…",
+      "model": "Contacting DeepSeek…",
+      "search": "Searching the site…",
+      "readPublic": "Reading the published article…",
+      "readPrivate": "Reading your authorized drafts…",
+      "recommend": "Finding reading recommendations…",
+      "fetch": "Reading the linked webpage…",
+      "webSearch": "Searching the web and checking sources…",
+      "proposal": "Preparing an action proposal…",
+      "answer": "Writing the reply…"
+    }
+  },
+  "usage": {
+    "title": "Today's usage",
+    "shortTitle": "Usage",
+    "close": "Close usage",
+    "loading": "Loading usage…",
+    "loadFailed": "Usage is temporarily unavailable.",
+    "limit": "{count, number} tokens per day",
+    "used": "Tokens used",
+    "remaining": "Tokens left",
+    "reservation": "Usage includes {count, number} tokens reserved for requests in progress.",
+    "requestMinimum": "A new request needs at least {count, number} tokens available.",
+    "estimate": "Today's estimated cost (CNY)",
+    "noEstimate": "Estimate unavailable",
+    "estimateHint": "Model estimates reflect DeepSeek’s off-peak and peak rates. Known web fetch charges are included.",
+    "unpriced": "{count, plural, one {# request has incomplete pricing data.} other {# requests have incomplete pricing data.}} Only known charges are included."
+  },
+  "signInRequired": "Sign in and verify your email to chat with the Agent.",
+  "composerPlaceholder": "Type a message…",
+  "composerLabel": "Message to Agent",
+  "privateLabel": "Allow access to my drafts for this turn",
+  "privateHint": "Turning this on may send the excerpts needed for this request to DeepSeek.",
+  "send": "Send",
+  "stop": "Stop generating",
+  "emptyTitle": "What can this Agent do?",
+  "emptyDescription": "Summarize public pages, search blog posts, get recommendations, and manage your writing.",
+  "capabilities": {
+    "instruction": "Choose a task to fill the message box with an editable example.",
+    "web": {
+      "title": "Summarize a web page",
+      "detail": "Paste one public URL for news highlights or a learning note with a source link."
+    },
+    "search": {
+      "title": "Search the blog",
+      "detail": "Find published posts and projects, with links to the originals."
+    },
+    "recommend": {
+      "title": "Get reading recommendations",
+      "detail": "Discover posts selected for you and see why they were suggested."
+    },
+    "draft": {
+      "title": "Start a draft",
+      "detail": "Turn an idea into a draft you can preview and confirm before saving."
+    },
+    "manage": {
+      "title": "Manage my writing",
+      "detail": "Propose edits, submissions, unpublishing, or deletion for your approval."
+    }
+  },
+  "promptWeb": "Summarize this public page as news highlights and include the source link. URL: ",
+  "promptManage": "I'd like to edit an item in my writing workspace. Ask me for its ID and what to change, then show me a proposal to confirm.",
+  "promptSearch": "Find posts about Django on this site",
+  "promptDraft": "Draft a learning note about Django",
+  "promptRecommend": "Recommend a few posts for me to read",
+  "transcriptLabel": "Conversation",
+  "you": "You",
+  "agent": "Agent",
+  "editProfile": "Edit Agent profile",
+  "waiting": "Agent is working…",
+  "stopped": "Generation stopped",
+  "replyReady": "Reply is ready",
+  "retry": "Retry",
+  "jumpLatest": "Jump to latest",
+  "sources": "Sources on this site",
+  "references": "Sources",
+  "expiresAt": "Expires at {time}",
+  "confirm": "Confirm {operation}",
+  "dismiss": "Dismiss proposal",
+  "dismissed": "Proposal dismissed",
+  "confirming": "Confirming…",
+  "openStudio": "Open studio",
+  "openSchedule": "Open schedule settings",
+  "previousTitle": "Previous title «{title}»",
+  "operation": {
+    "create": "save draft",
+    "edit": "edit",
+    "submit": "submission",
+    "archive": "archiving",
+    "delete": "deletion",
+    "schedule": "Configure scheduled publishing"
+  },
+  "effect": {
+    "create": "Only you can see this draft. Continue editing it in your studio.",
+    "edit": "Save a new revision. Any published version stays up until this one is approved.",
+    "submit": "Submit the draft for publication. The site publishes it immediately or sends it for review, depending on site settings.",
+    "archive": "The public page will become unavailable. The draft stays in your studio.",
+    "delete": "Remove the draft from your studio and take down any public version.",
+    "schedule": "Confirmation updates the editorial agent’s schedule. When enabled, it searches and publishes automatically in Beijing time. DeepSeek charges may apply."
+  },
+  "result": {
+    "draft": "Draft saved",
+    "pending": "Submitted for review",
+    "published": "Published",
+    "archived": "Archived",
+    "deleted": "Deleted",
+    "configured": "Publishing schedule saved"
+  },
+  "issue": {
+    "access": "Sign in and verify your email first.",
+    "paused": "The Agent is paused. Try again later.",
+    "unavailable": "The Agent is temporarily unavailable.",
+    "quota": "The conversation or daily quota has been reached. Try again later.",
+    "invalid": "Check your message and try again.",
+    "stream": "This reply ended early. You can retry.",
+    "conflict": "The draft has a newer revision. Ask the Agent for a new proposal.",
+    "conversationFull": "This conversation is full. Start a new chat to continue.",
+    "expired": "The proposal expired. Ask the Agent to create it again.",
+    "missing": "The proposal or draft is no longer available.",
+    "action": "The outcome hasn’t been confirmed yet. You can retry."
+  },
+  "history": {
+    "title": "Chat history",
+    "open": "Open chat history",
+    "close": "Close chat history",
+    "loading": "Loading chat history…",
+    "empty": "Your conversations will appear here after you send a message.",
+    "loadFailed": "Chat history is temporarily unavailable.",
+    "loadMore": "Load more chats",
+    "opening": "Opening conversation…",
+    "openFailed": "This conversation could not be opened. It may have been deleted.",
+    "removeLabel": "Delete conversation {title}",
+    "removeConfirm": "Permanently delete “{title}”?",
+    "remove": "Delete conversation",
+    "removing": "Deleting…",
+    "removeFailed": "The conversation could not be deleted. Try again.",
+    "removeBusy": "This conversation is still generating a reply. Try again later.",
+    "cancel": "Cancel"
+  }
+}

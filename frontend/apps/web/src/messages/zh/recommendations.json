@@ -1,0 +1,12 @@
+{
+  "title": "为你推荐",
+  "signIn": "登录后可以查看推荐文章和项目。",
+  "settings": "推荐设置",
+  "loading": "正在读取推荐…",
+  "loadFailed": "暂时无法读取推荐，请重试。",
+  "empty": "目前还没有可推荐的公开文章或项目。",
+  "article": "文章",
+  "project": "项目",
+  "topicReason": "你最近关注了 {topics}",
+  "recent": "近期发布"
+}

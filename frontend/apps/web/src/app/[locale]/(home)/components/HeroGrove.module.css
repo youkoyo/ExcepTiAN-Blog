@@ -1,0 +1,231 @@
+/* 两侧保留近景纹理，靠近标题和头像时淡出，底边过渡到首页下方内容。 */
+.grove {
+  --grove-strength: 0.92;
+  --grove-solid: 10%;
+  --grove-clear: 37%;
+  --bough-strength: 0.85;
+  --bough-gust-strength: 1;
+  --leaf-strength: 0.88;
+  --corridor-leaf-strength: 0.48;
+  --leaf-olive: linear-gradient(171deg, #708247 42%, #b0b46e 49%, #546b38 57%);
+  --leaf-gold: linear-gradient(171deg, #8a804b 42%, #c0ad68 49%, #726436 57%);
+  --forest-grade: none;
+  position: absolute;
+  inset: -5rem -1rem 0;
+  overflow: hidden;
+  contain: paint;
+  pointer-events: none;
+  mask-image: linear-gradient(#000 0 80%, rgb(0 0 0 / 72%) 89%, transparent);
+}
+
+.avenue {
+  position: absolute;
+  inset: -2% 0 0;
+  background: url('/hero/banyan-avenue.webp') center / 100% 100% no-repeat;
+  opacity: var(--grove-strength);
+  filter: var(--forest-grade);
+  transform-origin: 50% 57%;
+  mask-image: linear-gradient(
+    to right,
+    #000 0 var(--grove-solid),
+    transparent var(--grove-clear) calc(100% - var(--grove-clear)),
+    #000 calc(100% - var(--grove-solid))
+  );
+  animation: approach 22s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+.bough {
+  --bough-flip: 1;
+  position: absolute;
+  inset-block-start: -1.5%;
+  inset-inline-start: -2.5%;
+  width: clamp(12rem, 27%, 49rem);
+  aspect-ratio: 950 / 396;
+  background: url('/hero/banyan-bough.webp') center / contain no-repeat;
+  opacity: var(--bough-strength);
+  filter: var(--forest-grade);
+  transform-origin: 7% 4%;
+  mask-image: linear-gradient(to right, #000 0 62%, transparent);
+  animation: sway 10s ease-in-out -1.45s infinite;
+}
+
+.rightBough {
+  --bough-flip: -1;
+  inset-block-start: -0.4%;
+  inset-inline: auto 0;
+  width: clamp(11rem, 25%, 45rem);
+  transform-origin: 50% 4%;
+  animation-delay: -3.2s;
+  animation-duration: 12s;
+}
+
+.leaf {
+  --visible-leaf: var(--leaf-strength);
+  position: absolute;
+  width: var(--leaf-size);
+  height: calc(var(--leaf-size) * 0.56);
+  border-radius: 82% 14% 76% 15%;
+  background: var(--leaf-olive);
+  opacity: 0;
+  animation: fall var(--leaf-time) linear var(--leaf-phase) infinite;
+}
+
+.leaf:nth-child(2n) {
+  background: var(--leaf-gold);
+}
+
+/* 中央仍是同样的叶片和翻转动作，只降低大小和对比度。 */
+.leaf[data-wind-leaf='corridor'] {
+  --visible-leaf: var(--corridor-leaf-strength);
+}
+
+.grove[data-in-view='false'] > *,
+:global(#root:has([data-global-ambient][data-ambient-hidden])) .grove > * {
+  animation-play-state: paused;
+}
+
+:global([data-theme='dark']) .grove {
+  --grove-strength: 0.76;
+  --grove-clear: 35%;
+  --bough-strength: 0.62;
+  --bough-gust-strength: 0.52;
+  --leaf-strength: 0.34;
+  --corridor-leaf-strength: 0.2;
+  --leaf-olive: linear-gradient(171deg, #5f766b 42%, #7e9281 49%, #45584e 57%);
+  --leaf-gold: linear-gradient(171deg, #5b685d 42%, #839183 49%, #485644 57%);
+  /* 只给树林本身夜色调，压下原图烘焙的白雾，保留树干和气根层次。 */
+  --forest-grade: saturate(0.44) contrast(1.07) brightness(0.34);
+}
+
+@media (width >= 48rem) {
+  .grove {
+    inset-inline: 0;
+  }
+}
+
+@media (width >= 64rem) {
+  .grove {
+    inset-block-start: 0;
+  }
+}
+
+@media (width < 83rem) {
+  .grove {
+    --grove-solid: 5%;
+    --grove-clear: 31%;
+  }
+}
+
+@media (width < 64rem) {
+  .grove {
+    --grove-solid: 2%;
+    --grove-clear: 25%;
+    --grove-strength: 0.62;
+    --bough-strength: 0.55;
+    --leaf-strength: 0.68;
+    --corridor-leaf-strength: 0.43;
+    mask-image: linear-gradient(
+      transparent,
+      #000 8% 80%,
+      rgb(0 0 0 / 72%) 89%,
+      transparent
+    );
+  }
+
+  .bough {
+    min-width: 0;
+    width: 38%;
+  }
+
+  .leaf[data-wind-leaf='edge']:nth-child(2n) {
+    display: none;
+  }
+}
+
+@keyframes approach {
+  from {
+    transform: scale(1);
+    opacity: calc(var(--grove-strength) * 0.7);
+  }
+  24% {
+    opacity: var(--grove-strength);
+  }
+  to {
+    transform: scale(1.065);
+  }
+}
+
+@keyframes sway {
+  0%,
+  100% {
+    transform: scaleX(var(--bough-flip)) rotate(-0.8deg);
+  }
+  24% {
+    transform: scaleX(var(--bough-flip)) rotate(-1.1deg);
+  }
+  40% {
+    transform: translateX(
+        calc(var(--bough-flip) * var(--bough-gust-strength) * 5px)
+      )
+      scaleX(var(--bough-flip)) rotate(calc(3deg * var(--bough-gust-strength)));
+  }
+  54% {
+    transform: translateX(
+        calc(var(--bough-flip) * var(--bough-gust-strength) * 2px)
+      )
+      scaleX(var(--bough-flip)) rotate(1.05deg);
+  }
+  70% {
+    transform: scaleX(var(--bough-flip)) rotate(-1.5deg);
+  }
+}
+
+@keyframes fall {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(-25deg);
+  }
+  12% {
+    opacity: var(--visible-leaf);
+  }
+  32% {
+    transform: translate(var(--leaf-swing), calc(var(--leaf-fall) * 0.23))
+      rotate(44deg) scaleX(0.64);
+  }
+  51% {
+    transform: translate(
+        calc(var(--leaf-drift) * 0.59),
+        calc(var(--leaf-fall) * 0.43)
+      )
+      rotate(var(--leaf-turn));
+  }
+  68% {
+    transform: translate(
+        calc(var(--leaf-drift) * 0.68),
+        calc(var(--leaf-fall) * 0.67)
+      )
+      rotate(calc(var(--leaf-turn) * 0.71)) scaleX(0.54);
+  }
+  80% {
+    opacity: calc(var(--visible-leaf) * 0.71);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--leaf-drift), var(--leaf-fall))
+      rotate(calc(var(--leaf-turn) * 1.8)) scaleX(0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grove > * {
+    animation: none;
+  }
+
+  .rightBough {
+    transform: scaleX(-1);
+  }
+
+  .leaf {
+    display: none;
+  }
+}

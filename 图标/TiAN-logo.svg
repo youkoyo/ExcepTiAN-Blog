@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">TiAN geometric monogram</title>
+  <g fill="#20252D">
+    <path d="M32 36H128L118 56H90V116H68V56H32Z"/>
+    <path d="M175 70H197V96H224L214 116H148V96H175Z"/>
+    <path fill-rule="evenodd" d="M32 220L70 137H91L129 220H106L98 201H63L55 220ZM70 183H91L80.5 157Z"/>
+    <path d="M145 220V137H166L203 185V137H224V220H204L166 171V220Z"/>
+  </g>
+  <path fill="#F16B3E" d="M186 33L200 47L186 61L172 47Z"/>
+</svg>

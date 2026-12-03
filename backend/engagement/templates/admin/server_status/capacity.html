@@ -1,0 +1,6 @@
+{# The meter represents the used share. Its accompanying text preserves exact capacity. #}
+<div>
+    <h3 class="font-medium text-important">{{ label }}</h3>
+    <p data-field="{{ key }}-summary" class="mt-1 text-sm tabular-nums text-subtle">—</p>
+    <progress hidden data-meter="{{ key }}" aria-label="{{ label }}使用比例" class="mt-1 w-full" max="100" value="0"></progress>
+</div>
